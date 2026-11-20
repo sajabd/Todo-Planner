@@ -4,3 +4,4 @@ db.sqlite3
 media/
 # daymark-react-planner/
 daymark-react-planner/node_modules
+Todo_Planner/celerybeat-schedule
