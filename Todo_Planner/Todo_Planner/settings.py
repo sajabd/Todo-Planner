@@ -30,6 +30,8 @@ ALLOWED_HOSTS = []
 
 CORS_ALLOW_ALL_ORIGINS = True
 
+AUTH_USER_MODEL = "accounts.User"
+
 
 # Application definition
 
@@ -44,7 +46,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'planner.apps.PlannerConfig',
-    'task_management.apps.TaskManagementConfig'
+    'task_management.apps.TaskManagementConfig',
+    'accounts.apps.AccountsConfig'
 ]
 
 MIDDLEWARE = [
@@ -145,3 +148,26 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(days=1),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=90),
 }
+
+CELERY_BROKER_URL = "redis://127.0.0.1:6379/0"
+CELERY_RESULT_BACKEND = "redis://127.0.0.1:6379/0"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+
+TELEGRAM_BOT_TOKEN = "8651769028:AAFr47c4cbhanZYCGucht2-iZe0hB8GiPE4"
+
+CELERY_BEAT_SCHEDULE = {
+    "check-task-reminders-every-minute": {
+        "task": "task_management.tasks.send_task_reminders",
+        "schedule": timedelta(seconds=60),
+    },
+}
+
+EMAIL_HOST="smtp.gmail.com"
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER="sajjad.h.abdolmohammadi@gmail.com"
+EMAIL_HOST_PASSWORD="ernbpshvvoyacgbz"
+DEFAULT_FROM_EMAIL="Daymark Planner <sajjad.h.abdolmohammadi@gmail.com>"
