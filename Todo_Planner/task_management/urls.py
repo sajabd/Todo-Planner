@@ -1,0 +1,14 @@
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from .views import CategoryViewSet, TaskViewSet, NotificationListView, NotificationMarkAllReadView, NotificationMarkReadView
+
+router = DefaultRouter()
+router.register(r"categories", CategoryViewSet, basename="category")
+router.register(r"", TaskViewSet, basename="task")
+
+urlpatterns = [
+    path("notifications/", NotificationListView.as_view()),
+    path("notifications/<int:pk>/read/", NotificationMarkReadView.as_view()),
+    path("notifications/read-all/", NotificationMarkAllReadView.as_view()),
+    path("", include(router.urls)),
+]

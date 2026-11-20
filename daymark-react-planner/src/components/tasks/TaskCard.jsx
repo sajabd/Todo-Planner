@@ -1,0 +1,169 @@
+import React, { useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  Circle,
+  Clock3,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { fmtDateTime, formatDateTimeRange } from "../../utils/dateUtils";
+
+export default function TaskCard({
+  task,
+  categories,
+  plans,
+  onToggle,
+  onEdit,
+  onDelete,
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const rawCategories = Array.isArray(task.task_info?.category)
+    ? task.task_info.category
+    : [];
+  const taskCategoryIds = rawCategories.map((item) =>
+    typeof item === "object" && item !== null ? Number(item.id) : Number(item)
+  );
+  const taskCategories = categories.filter((c) =>
+    taskCategoryIds.includes(Number(c.id))
+  );
+
+  const plan = plans.find((p) => p.id === task.task_info?.plan);
+  const isCompleted = task.status === "completed";
+  const timeRange = formatDateTimeRange(task.start_time, task.end_time);
+
+  return (
+    <article
+      className={`flex items-start gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-3.5 transition hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 ${
+        isCompleted ? "opacity-75" : ""
+      }`}
+    >
+      <button
+        type="button"
+        title={isCompleted ? "Mark as planned" : "Mark as completed"}
+        onClick={() => onToggle(task)}
+        aria-label="Toggle task status"
+        className={`mt-0.5 shrink-0 ${
+          isCompleted
+            ? "text-emerald-500"
+            : "text-indigo-600 dark:text-indigo-400"
+        }`}
+      >
+        {isCompleted ? <CheckCircle2 size={20} /> : <Circle size={20} />}
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3
+            className={`text-xs font-bold leading-snug break-words ${
+              isCompleted
+                ? "line-through text-slate-500 dark:text-slate-400"
+                : "text-slate-800 dark:text-slate-100"
+            }`}
+          >
+            {task.task_info?.title}
+          </h3>
+
+          {taskCategories.map((cat) => (
+            <span
+              key={cat.id}
+              className="inline-flex items-center rounded px-2 py-0.5 text-[9px] font-bold"
+              style={{
+                background: cat.color ? `${cat.color}22` : "#efedff",
+                color: cat.color || "#6558d9",
+              }}
+            >
+              {cat.name}
+            </span>
+          ))}
+
+          {plan && (
+            <span className="inline-flex items-center rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-300">
+              {plan.title}
+            </span>
+          )}
+        </div>
+
+        {task.task_info?.description && (
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300 break-words">
+            {task.task_info.description}
+          </p>
+        )}
+
+        {(timeRange || isCompleted) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[10px] text-slate-500 dark:text-slate-400">
+            {timeRange && (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock3 size={13} />
+                {timeRange}
+              </span>
+            )}
+            {isCompleted && task.completed_at && (
+              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                <Check size={13} />
+                Done {fmtDateTime(task.completed_at)}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="ml-1 flex items-center gap-0.5 text-slate-400">
+        <button
+          type="button"
+          title="Edit task"
+          onClick={() => onEdit(task)}
+          className="inline-grid h-8 w-8 place-items-center rounded-lg hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white transition"
+        >
+          <Pencil size={15} />
+        </button>
+
+        <div className="relative">
+          <button
+            type="button"
+            title="More actions"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="inline-grid h-8 w-8 place-items-center rounded-lg hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white transition"
+          >
+            <MoreHorizontal size={17} />
+          </button>
+
+          {menuOpen && (
+            <>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMenuOpen(false)}
+                className="fixed inset-0 z-20 cursor-default bg-transparent"
+              />
+              <div className="absolute top-9 right-0 z-30 w-36 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-1 shadow-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onEdit(task);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Pencil size={14} /> Edit task
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDelete(task);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                >
+                  <Trash2 size={14} /> Delete task
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}

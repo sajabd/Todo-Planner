@@ -1,0 +1,61 @@
+import React from "react";
+import Sidebar from "./Sidebar";
+import Topbar from "./Topbar";
+
+export default function AppShell({
+  onLogout,
+  theme,
+  toggleTheme,
+  activeTab,
+  setActiveTab,
+  children,
+  search,
+  setSearch,
+  mobileOpen,
+  setMobileOpen,
+  notifications,
+  unreadCount,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+}) {
+  return (
+    <div className="min-h-screen bg-[#f6f7fb] dark:bg-[#151722] text-slate-800 dark:text-slate-100">
+      <Sidebar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        onLogout={onLogout}
+        mobileOpen={mobileOpen}
+        setMobileOpen={setMobileOpen}
+      />
+
+      <main className="ml-[254px] max-md:ml-0 flex min-h-screen flex-col">
+        <Topbar
+          activeTab={activeTab}
+          search={search}
+          setSearch={setSearch}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          setMobileOpen={setMobileOpen}
+          notifications={notifications}
+          unreadCount={unreadCount}
+          onMarkNotificationRead={onMarkNotificationRead}
+          onMarkAllNotificationsRead={onMarkAllNotificationsRead}
+        />
+
+        <div className="mx-auto w-full max-w-[1440px] flex-1 px-10 pt-9 pb-6 max-lg:px-5 max-md:px-4">
+          {children}
+        </div>
+
+        <footer className="flex items-center justify-between gap-4 px-10 pt-4 pb-6 max-lg:px-5 max-md:px-4 text-[9px] tracking-wider text-slate-400">
+          <span>
+            DAYMARK <span className="px-1 text-indigo-500">·</span> MAKE SPACE
+            FOR WHAT MATTERS
+          </span>
+          <span className="max-md:hidden">One step at a time.</span>
+        </footer>
+      </main>
+    </div>
+  );
+}

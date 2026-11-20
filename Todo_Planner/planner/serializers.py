@@ -4,6 +4,7 @@ from calendar import monthrange
 from .models import Plan, Attachment
 
 
+
 class PlanListSerializer(serializers.ModelSerializer):
     user = serializers.StringRelatedField()
 
@@ -96,10 +97,5 @@ class PlanDetailSerializer(serializers.ModelSerializer):
                   "created_at", "updated_at",]
         depth = 1
         read_only_fields = ['id', 'user', 'created_at', 'updated_at']
-
-
-class UserRegisterSerializer(serializers.Serializer):
-    username = serializers.CharField(max_length=200)
-    password = serializers.CharField(min_length=6)
 
 

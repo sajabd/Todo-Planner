@@ -17,10 +17,8 @@ class BasicTask(models.Model):
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
 
-    category = models.ForeignKey(
+    category = models.ManyToManyField(
         "Category",
-        on_delete=models.SET_NULL,
-        null=True,
         blank=True,
         related_name="tasks",
     )
@@ -39,7 +37,7 @@ class Task(models.Model):
         PLANNED = "planned", "Planned"
         COMPLETED = "completed", "Completed"
 
-    task_info = models.ForeignKey(
+    task_info = models.OneToOneField(
         BasicTask,
         on_delete=models.CASCADE,
         related_name="normal_tasks",
@@ -193,3 +191,42 @@ class Category(models.Model):
 
     name = models.CharField(max_length=200)
     color = models.CharField(max_length=200)
+
+
+class Notification(models.Model):
+    EVENT_START = "start_5m"
+    EVENT_END = "end_5m"
+    EVENT_CHOICES = [
+        (EVENT_START, "5 minutes before start"),
+        (EVENT_END, "5 minutes before end"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    task = models.ForeignKey(
+        "Task",  # نام مدل تسک خودتان را بگذارید
+        on_delete=models.CASCADE,
+        related_name="notifications",
+        null=True,
+        blank=True,
+    )
+    event_type = models.CharField(max_length=20, choices=EVENT_CHOICES, blank=True)
+    title = models.CharField(max_length=200)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    sent_telegram = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["task", "event_type"],
+                condition=models.Q(task__isnull=False) & ~models.Q(event_type=""),
+                name="unique_task_notification_event",
+            )
+        ]
+        
