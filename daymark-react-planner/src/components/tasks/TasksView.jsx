@@ -1,11 +1,36 @@
 import React, { useMemo, useState } from "react";
-import { CheckSquare, Plus, Tag } from "lucide-react";
+import { CheckSquare, Plus, Tag, CalendarCheck2 } from "lucide-react";
 import {
   EmptyState,
   ErrorState,
   LoadingState,
 } from "../common/EmptyOrErrorState";
 import TaskCard from "./TaskCard";
+import { today } from "../../utils/constants";
+
+function toLocalDayKey(dateInput) {
+  if (!dateInput) return "";
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return "";
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function normalizeTaskCategoryIds(rawCategory) {
+  if (!Array.isArray(rawCategory)) {
+    if (rawCategory == null || rawCategory === "") return [];
+    const num = Number(
+      typeof rawCategory === "object" ? rawCategory.id : rawCategory,
+    );
+    return Number.isFinite(num) ? [num] : [];
+  }
+  return rawCategory
+    .map((item) => (typeof item === "object" && item !== null ? item.id : item))
+    .map((id) => Number(id))
+    .filter((id) => Number.isFinite(id));
+}
 
 export default function TasksView({
   tasks,
@@ -18,22 +43,37 @@ export default function TasksView({
 }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [onlyToday, setOnlyToday] = useState(false);
+
+  const todayKey = useMemo(() => toLocalDayKey(today), []);
 
   const visibleTasks = useMemo(() => {
     return tasks.filter((t) => {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
+
       if (categoryFilter !== "all") {
-        if (categoryFilter === "none" && t.task_info?.category != null)
-          return false;
+        const catIds = normalizeTaskCategoryIds(t.task_info?.category);
+        if (categoryFilter === "none" && catIds.length > 0) return false;
         if (
           categoryFilter !== "none" &&
-          String(t.task_info?.category) !== categoryFilter
+          !catIds.includes(Number(categoryFilter))
         )
           return false;
       }
+
+      if (onlyToday) {
+        const startKey = toLocalDayKey(t.start_time);
+        const endKey = toLocalDayKey(t.end_time);
+        if (startKey && endKey) {
+          if (!(todayKey >= startKey && todayKey <= endKey)) return false;
+        } else if (startKey !== todayKey && endKey !== todayKey) {
+          return false;
+        }
+      }
+
       return true;
     });
-  }, [tasks, statusFilter, categoryFilter]);
+  }, [tasks, statusFilter, categoryFilter, onlyToday, todayKey]);
 
   const completedCount = tasks.filter((t) => t.status === "completed").length;
 
@@ -72,25 +112,40 @@ export default function TasksView({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-1">
-          {[
-            { id: "all", label: "All" },
-            { id: "planned", label: "Planned" },
-            { id: "completed", label: "Completed" },
-          ].map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setStatusFilter(f.id)}
-              className={`rounded-lg px-3 py-1.5 text-[11px] transition ${
-                statusFilter === f.id
-                  ? "bg-indigo-50 dark:bg-indigo-950/60 font-bold text-indigo-600 dark:text-indigo-300"
-                  : "font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-1">
+            {[
+              { id: "all", label: "All" },
+              { id: "planned", label: "Planned" },
+              { id: "completed", label: "Completed" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setStatusFilter(f.id)}
+                className={`rounded-lg px-3 py-1.5 text-[11px] transition ${
+                  statusFilter === f.id
+                    ? "bg-indigo-50 dark:bg-indigo-950/60 font-bold text-indigo-600 dark:text-indigo-300"
+                    : "font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOnlyToday((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition ${
+              onlyToday
+                ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
+                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            }`}
+          >
+            <CalendarCheck2 size={15} />
+            <span>Today tasks</span>
+          </button>
         </div>
 
         {categories.length > 0 && (
@@ -123,12 +178,12 @@ export default function TasksView({
         <EmptyState
           icon={CheckSquare}
           title={
-            tasks.length
+            tasks.length || onlyToday
               ? "No tasks match your filters"
               : "No tasks here yet"
           }
           text={
-            tasks.length
+            tasks.length || onlyToday
               ? "Try clearing your filters to see all tasks."
               : "Add a task to turn an intention into an action."
           }

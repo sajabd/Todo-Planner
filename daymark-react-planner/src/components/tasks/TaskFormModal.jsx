@@ -81,7 +81,7 @@ export default function TaskFormModal({
           category: form.category.map((id) => Number(id)),
           plan: form.plan ? Number(form.plan) : null,
         },
-        status: form.status,
+        status: editing ? form.status : "planned",
         start_time: form.start_time
           ? new Date(form.start_time).toISOString()
           : null,
@@ -223,17 +223,19 @@ export default function TaskFormModal({
           </label>
         </div>
 
-        <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-          Status
-          <select
-            value={form.status}
-            onChange={(e) => set("status", e.target.value)}
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
-          >
-            <option value="planned">Planned</option>
-            <option value="completed">Completed</option>
-          </select>
-        </label>
+        {editing && (
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            Status
+            <select
+              value={form.status}
+              onChange={(e) => set("status", e.target.value)}
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
+            >
+              <option value="planned">Planned</option>
+              <option value="completed">Completed</option>
+            </select>
+          </label>
+        )}
 
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 p-2.5 text-[11px] text-rose-600 dark:text-rose-300 whitespace-pre-wrap">
