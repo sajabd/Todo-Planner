@@ -1,18 +1,16 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser, FormParser
 
 from datetime import date, timedelta
-from django.contrib.auth import authenticate
-from django.contrib.auth.models import User
 
 from django.shortcuts import get_object_or_404
 
 from .models import Plan, Attachment
-from .serializers import PlanListSerializer, PlanDetailSerializer, PlanCreateSerializer, AttachmentSerializer, UserRegisterSerializer
+from .serializers import PlanListSerializer, PlanDetailSerializer, PlanCreateSerializer, AttachmentSerializer
 
 
 class PlanList(APIView):
@@ -142,19 +140,3 @@ class AttachmentDetail(APIView):
         attachment.delete()
 
         return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class UserRegister(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        serializer = UserRegisterSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-        password = data.pop("password")
-
-        User.objects.create_user(password=password, **data)
-
-        return Response({"detail": "User registered successfully."}, status=status.HTTP_201_CREATED)
-
-
