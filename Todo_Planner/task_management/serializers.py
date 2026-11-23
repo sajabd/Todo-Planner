@@ -1,8 +1,11 @@
 from django.utils import timezone
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from planner.models import Plan
-from .models import BasicTask, Task, Category, Notification
+from .models import BasicTask, Task, Category, Notification, AutomaticRule
+
+from .services.rule_validation import validate_single_trigger_match
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -143,5 +146,116 @@ class TaskSerializer(serializers.ModelSerializer):
         ):
             validated_data.setdefault("completed_at", None)
             validated_data.setdefault("actual_duration", None)
+
+        return super().update(instance, validated_data)
+
+
+class AutomaticRuleSerializer(serializers.ModelSerializer):
+    task_info = BasicTaskSerializer()
+    match_category = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+
+    class Meta:
+        model = AutomaticRule
+        fields = [
+            "id",
+            "task_info",
+            "trigger_event",
+            "match_category",
+            "match_title",
+            "schedule_delay",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and request.user and request.user.is_authenticated:
+            self.fields["match_category"].queryset = Category.objects.filter(
+                user=request.user
+            )
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and isinstance(data.get("task_info"), (int, str)):
+            request = self.context.get("request")
+            qs = BasicTask.objects.all()
+            if request and request.user and request.user.is_authenticated:
+                qs = qs.filter(user=request.user)
+            bt = qs.filter(pk=data["task_info"]).first()
+            if not bt:
+                raise serializers.ValidationError({"task_info": ["Invalid BasicTask id."]})
+            data = data.copy()
+            data["task_info"] = {
+                "id": bt.id,
+                "title": bt.title,
+                "description": bt.description,
+                "category": list(bt.category.values_list("id", flat=True)),
+                "plan": bt.plan_id,
+            }
+        return super().to_internal_value(data)
+
+    def validate(self, attrs):
+        instance = self.instance
+
+        match_title = (
+            attrs["match_title"]
+            if "match_title" in attrs
+            else getattr(instance, "match_title", None)
+        )
+        match_category = (
+            attrs["match_category"]
+            if "match_category" in attrs
+            else getattr(instance, "match_category", None)
+        )
+
+        if isinstance(match_title, str):
+            match_title = match_title.strip() or None
+            if "match_title" in attrs:
+                attrs["match_title"] = match_title
+
+        try:
+            validate_single_trigger_match(match_title, match_category)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"non_field_errors": exc.messages})
+
+        return attrs
+
+    def create(self, validated_data):
+        task_info_data = dict(validated_data.pop("task_info"))
+        categories = task_info_data.pop("category", [])
+        request = self.context.get("request")
+        user = request.user if request else None
+
+        basic_task = BasicTask.objects.create(user=user, **task_info_data)
+        if categories:
+            basic_task.category.set(categories)
+
+        validated_data["task_info"] = basic_task
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        task_info_data = validated_data.pop("task_info", None)
+        if task_info_data:
+            info_dict = dict(task_info_data)
+            categories = info_dict.pop("category", None)
+            if instance.task_info:
+                for attr, value in info_dict.items():
+                    setattr(instance.task_info, attr, value)
+                instance.task_info.save()
+                if categories is not None:
+                    instance.task_info.category.set(categories)
+            else:
+                request = self.context.get("request")
+                user = request.user if request else instance.task_info.user
+                basic_task = BasicTask.objects.create(user=user, **info_dict)
+                if categories is not None:
+                    basic_task.category.set(categories)
+                validated_data["task_info"] = basic_task
 
         return super().update(instance, validated_data)

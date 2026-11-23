@@ -1,9 +1,17 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import CategoryViewSet, TaskViewSet, NotificationListView, NotificationMarkAllReadView, NotificationMarkReadView
+from .views import (
+    AutomaticRuleViewSet,
+    CategoryViewSet,
+    TaskViewSet,
+    NotificationListView,
+    NotificationMarkAllReadView,
+    NotificationMarkReadView,
+)
 
 router = DefaultRouter()
 router.register(r"categories", CategoryViewSet, basename="category")
+router.register(r"automatic-rules", AutomaticRuleViewSet, basename="automatic-rule")
 router.register(r"", TaskViewSet, basename="task")
 
 urlpatterns = [
