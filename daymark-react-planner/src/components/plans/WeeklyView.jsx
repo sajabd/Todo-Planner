@@ -38,6 +38,7 @@ export default function WeeklyView({
   error,
   actions,
   onRetry,
+  onNotice,
   onToggleTask,
   onEditTask,
   onDeleteTask,
@@ -274,19 +275,12 @@ export default function WeeklyView({
                     const isToday = d.toDateString() === today.toDateString();
                     const hasTasks = taskDayKeys.has(toLocalDayKey(d));
                     return (
-                      <span
+                      <button
                         key={d.toISOString()}
-                        role="button"
-                        tabIndex={0}
+                        type="button"
                         title={`View tasks on ${fmtDate(dateString(d))}`}
                         onClick={(e) => handleDaySelect(e, week.key, d)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleDaySelect(e, week.key, d);
-                          }
-                        }}
-                        className={`relative grid min-h-[28px] place-items-center rounded-lg text-[10px] transition ${
+                        className={`relative grid min-h-[28px] w-full place-items-center rounded-lg text-[10px] transition ${
                           isToday
                             ? "bg-indigo-600 font-bold text-white"
                             : "text-slate-700 dark:text-slate-300 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/50"
@@ -302,7 +296,7 @@ export default function WeeklyView({
                             }`}
                           />
                         )}
-                      </span>
+                      </button>
                     );
                   })}
                 </span>
@@ -385,6 +379,8 @@ export default function WeeklyView({
           onEditTask={handleEdit}
           onDeleteTask={handleDelete}
           onAddTaskForDay={handleAddForDay}
+          onRefreshTasks={onRetry}
+          onNotice={onNotice}
         />
       )}
     </div>

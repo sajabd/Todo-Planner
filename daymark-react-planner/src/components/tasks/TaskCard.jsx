@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import {
   Check,
   CheckCircle2,
+  CheckSquare,
   Circle,
   Clock3,
   MoreHorizontal,
   Pencil,
+  Square,
   Trash2,
 } from "lucide-react";
 import { fmtDateTime, formatDateTimeRange } from "../../utils/dateUtils";
@@ -14,6 +16,9 @@ export default function TaskCard({
   task,
   categories,
   plans,
+  selectable = false,
+  selected = false,
+  onSelectToggle,
   onToggle,
   onEdit,
   onDelete,
@@ -36,10 +41,28 @@ export default function TaskCard({
 
   return (
     <article
-      className={`flex items-start gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-3.5 transition hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 ${
-        isCompleted ? "opacity-75" : ""
-      }`}
+      className={`flex items-start gap-3 rounded-xl border bg-white dark:bg-[#1e2130] p-3.5 transition hover:-translate-y-0.5 ${
+        selected
+          ? "border-indigo-400 dark:border-indigo-500 ring-1 ring-indigo-500/30"
+          : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+      } ${isCompleted ? "opacity-75" : ""}`}
     >
+      {selectable && (
+        <button
+          type="button"
+          onClick={() => onSelectToggle?.(task.id)}
+          aria-label={selected ? "Deselect task" : "Select task"}
+          title={selected ? "Deselect task" : "Select task"}
+          className={`mt-0.5 shrink-0 rounded-md transition ${
+            selected
+              ? "text-indigo-600 dark:text-indigo-400"
+              : "text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+          }`}
+        >
+          {selected ? <CheckSquare size={19} /> : <Square size={19} />}
+        </button>
+      )}
+
       <button
         type="button"
         title={isCompleted ? "Mark as planned" : "Mark as completed"}

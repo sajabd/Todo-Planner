@@ -236,6 +236,7 @@ export default function App() {
           error={plansError}
           actions={planActions}
           onRetry={refresh}
+          onNotice={setNotice}
           onToggleTask={taskActions?.toggle}
           onEditTask={taskActions?.edit}
           onDeleteTask={taskActions?.remove}
@@ -252,6 +253,7 @@ export default function App() {
           error={tasksError}
           actions={taskActions}
           onRetry={refresh}
+          onNotice={setNotice}
         />
       )}
 

@@ -2,6 +2,8 @@ import React, { useMemo } from "react";
 import { CalendarDays, CheckSquare, Plus } from "lucide-react";
 import Modal from "../common/Modal";
 import TaskCard from "../tasks/TaskCard";
+import BulkDeleteToolbar from "../tasks/BulkDeleteToolbar";
+import { useBulkTaskSelection } from "../../hooks";
 
 function toLocalDayKey(dateInput) {
   if (!dateInput) return "";
@@ -33,6 +35,8 @@ export default function DayTasksModal({
   onEditTask,
   onDeleteTask,
   onAddTaskForDay,
+  onRefreshTasks,
+  onNotice,
 }) {
   const dayKey = useMemo(() => toLocalDayKey(date), [date]);
 
@@ -47,6 +51,21 @@ export default function DayTasksModal({
       return startKey === dayKey || endKey === dayKey;
     });
   }, [tasks, dayKey]);
+
+  const {
+    selectedCount,
+    allSelected,
+    bulkDeleting,
+    isSelected,
+    toggleTask,
+    toggleAll,
+    clearSelection,
+    deleteSelected,
+  } = useBulkTaskSelection(dayTasks, {
+    scopeKey: dayKey,
+    onRefresh: onRefreshTasks,
+    setNotice: onNotice,
+  });
 
   const completedCount = dayTasks.filter((t) => t.status === "completed").length;
 
@@ -78,6 +97,15 @@ export default function DayTasksModal({
           </button>
         </div>
 
+        <BulkDeleteToolbar
+          selectedCount={selectedCount}
+          allSelected={allSelected}
+          bulkDeleting={bulkDeleting}
+          onToggleAll={toggleAll}
+          onDeleteSelected={deleteSelected}
+          onClear={clearSelection}
+        />
+
         {dayTasks.length === 0 ? (
           <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-slate-400">
             <CheckSquare size={24} />
@@ -96,6 +124,9 @@ export default function DayTasksModal({
                 task={task}
                 categories={categories}
                 plans={plans}
+                selectable
+                selected={isSelected(task.id)}
+                onSelectToggle={toggleTask}
                 onToggle={onToggleTask}
                 onEdit={(t) => {
                   onClose();

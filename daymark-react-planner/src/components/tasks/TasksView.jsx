@@ -6,6 +6,8 @@ import {
   LoadingState,
 } from "../common/EmptyOrErrorState";
 import TaskCard from "./TaskCard";
+import BulkDeleteToolbar from "./BulkDeleteToolbar";
+import { useBulkTaskSelection } from "../../hooks";
 import { today } from "../../utils/constants";
 
 function toLocalDayKey(dateInput) {
@@ -40,6 +42,7 @@ export default function TasksView({
   error,
   actions,
   onRetry,
+  onNotice,
 }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -74,6 +77,21 @@ export default function TasksView({
       return true;
     });
   }, [tasks, statusFilter, categoryFilter, onlyToday, todayKey]);
+
+  const {
+    selectedCount,
+    allSelected,
+    bulkDeleting,
+    isSelected,
+    toggleTask,
+    toggleAll,
+    clearSelection,
+    deleteSelected,
+  } = useBulkTaskSelection(visibleTasks, {
+    scopeKey: `${statusFilter}|${categoryFilter}|${onlyToday}`,
+    onRefresh: onRetry,
+    setNotice: onNotice,
+  });
 
   const completedCount = tasks.filter((t) => t.status === "completed").length;
 
@@ -192,12 +210,24 @@ export default function TasksView({
         />
       ) : (
         <div className="grid gap-2.5">
+          <BulkDeleteToolbar
+            selectedCount={selectedCount}
+            allSelected={allSelected}
+            bulkDeleting={bulkDeleting}
+            onToggleAll={toggleAll}
+            onDeleteSelected={deleteSelected}
+            onClear={clearSelection}
+          />
+
           {visibleTasks.map((task) => (
             <TaskCard
               key={task.id}
               task={task}
               categories={categories}
               plans={plans}
+              selectable
+              selected={isSelected(task.id)}
+              onSelectToggle={toggleTask}
               onToggle={actions.toggle}
               onEdit={actions.edit}
               onDelete={actions.remove}
