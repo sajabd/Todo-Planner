@@ -18,8 +18,13 @@ export default function AppShell({
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
 }) {
+  const isRulesTab = activeTab === "rules";
+
   return (
-    <div className="min-h-screen bg-[#f6f7fb] dark:bg-[#151722] text-slate-800 dark:text-slate-100">
+    <div
+      data-active-tab={activeTab}
+      className="min-h-screen bg-[#f6f7fb] dark:bg-[#151722] text-slate-800 dark:text-slate-100"
+    >
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -53,7 +58,9 @@ export default function AppShell({
             DAYMARK <span className="px-1 text-indigo-500">·</span> MAKE SPACE
             FOR WHAT MATTERS
           </span>
-          <span className="max-md:hidden">One step at a time.</span>
+          <span className="max-md:hidden">
+            {isRulesTab ? "Automated workflows, smoothly." : "One step at a time."}
+          </span>
         </footer>
       </main>
     </div>

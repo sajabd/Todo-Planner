@@ -11,6 +11,7 @@ import {
   Target,
   UserCog,
   X,
+  Zap,
 } from "lucide-react";
 import ProfileModal from "../auth/ProfileModal";
 
@@ -19,6 +20,7 @@ const navItems = [
   { id: "monthly", label: "Monthly", icon: ClipboardList, caption: "Month by month" },
   { id: "weekly", label: "Weekly", icon: Clock3, caption: "Your next seven days" },
   { id: "tasks", label: "Tasks", icon: CheckSquare, caption: "Day-to-day actions" },
+  { id: "rules", label: "Automatic rules", icon: Zap, caption: "Automated task triggers" },
 ];
 
 export default function Sidebar({

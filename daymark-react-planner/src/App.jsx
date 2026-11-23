@@ -15,6 +15,7 @@ import YearlyView from "./components/plans/YearlyView";
 import CategoriesModal from "./components/tasks/CategoriesModal";
 import TaskFormModal from "./components/tasks/TaskFormModal";
 import TasksView from "./components/tasks/TasksView";
+import AutomaticRulesView from "./components/automation/AutomaticRulesView";
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(Boolean(getAccessToken()));
@@ -61,6 +62,26 @@ export default function App() {
     markAllRead: markAllNotificationsRead,
   } = useNotifications(authenticated, refreshKey, setNotice);
 
+  const basicTasks = useMemo(() => {
+    const map = new Map();
+    tasks.forEach((t) => {
+      const info = t.task_info;
+      if (!info) return;
+      const id = typeof info === "object" ? info.id : info;
+      if (!id) return;
+      if (!map.has(Number(id))) {
+        map.set(Number(id), {
+          id: Number(id),
+          title:
+            (typeof info === "object" && info.title) ||
+            t.title ||
+            `Task #${id}`,
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [tasks]);
+
   const filteredPlans = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return plans;
@@ -77,13 +98,21 @@ export default function App() {
     const q = search.trim().toLowerCase();
     if (!q) return tasks;
     return tasks.filter((t) => {
-      const cat = categories.find((c) => c.id === t.task_info?.category);
+      const catIds = Array.isArray(t.task_info?.category)
+        ? t.task_info.category.map((c) =>
+            typeof c === "object" && c !== null ? c.id : c,
+          )
+        : [t.task_info?.category];
+      const catNames = categories
+        .filter((c) => catIds.includes(c.id))
+        .map((c) => c.name)
+        .join(" ");
       const plan = plans.find((p) => p.id === t.task_info?.plan);
       return [
         t.task_info?.title,
         t.task_info?.description,
         t.status,
-        cat?.name,
+        catNames,
         plan?.title,
       ].some((v) =>
         String(v || "")
@@ -223,6 +252,14 @@ export default function App() {
           error={tasksError}
           actions={taskActions}
           onRetry={refresh}
+        />
+      )}
+
+      {activeTab === "rules" && (
+        <AutomaticRulesView
+          categories={categories}
+          plans={plans}
+          onNotice={setNotice}
         />
       )}
 

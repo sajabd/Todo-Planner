@@ -8,6 +8,7 @@ const tabLabels = {
   monthly: "Monthly plans",
   weekly: "Weekly plans",
   tasks: "Tasks",
+  rules: "Automatic rules",
 };
 
 export default function Topbar({
@@ -50,7 +51,11 @@ export default function Topbar({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
-              activeTab === "tasks" ? "Search your tasks…" : "Search your plans…"
+              activeTab === "tasks"
+                ? "Search your tasks…"
+                : activeTab === "rules"
+                  ? "Search your rules…"
+                  : "Search your plans…"
             }
             className="w-full min-w-0 bg-transparent text-[11px] text-slate-800 dark:text-slate-100 outline-none max-md:w-0 max-md:focus:w-full"
           />
