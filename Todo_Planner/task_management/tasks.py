@@ -5,6 +5,7 @@ from django.conf import settings
 from django.utils import timezone
 from .models import Notification, Task
 from django.core.mail import send_mail
+from .services.periodic_service import generate_due_periodic_tasks
 
 
 def _send_telegram_message(chat_id: str, text: str) -> bool:
@@ -64,7 +65,7 @@ def send_task_reminders():
             if not already_sent:
                 message = f"تسک «{title}» تا ۵ دقیقه دیگر شروع می‌شود."
                 sent = _send_telegram_message(chat_id, message)
-                notif=Notification.objects.create(
+                notif = Notification.objects.create(
                     user=user,
                     task=task,
                     event_type=Notification.EVENT_START,
@@ -91,4 +92,9 @@ def send_task_reminders():
                     sent_telegram=sent,
                 )
                 email_sent = _send_email(notif.user, notif.title, notif.message)
-                
+
+
+@shared_task(name="task_management.tasks.generate_periodic_tasks_job")
+def generate_periodic_tasks_job():
+    created_count = generate_due_periodic_tasks()
+    return {"created_tasks": created_count}

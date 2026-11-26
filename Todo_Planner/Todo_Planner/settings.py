@@ -163,6 +163,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "task_management.tasks.send_task_reminders",
         "schedule": timedelta(seconds=60),
     },
+    "generate-periodic-tasks": {
+        "task": "task_management.tasks.generate_periodic_tasks_job",
+        "schedule": timedelta(minutes=15),
+    },
 }
 
 EMAIL_HOST="smtp.gmail.com"

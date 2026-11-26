@@ -1,3 +1,252 @@
-from django.test import TestCase
+from datetime import datetime, time, timedelta
+from unittest.mock import patch
 
-# Create your tests here.
+from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from task_management.models import BasicTask, Category, PeriodicRule, Task
+from task_management.services.periodic_service import (
+    generate_due_periodic_tasks,
+    get_next_occurrence,
+    instantiate_periodic_task,
+    sync_rule_upcoming_tasks,
+)
+
+User = get_user_model()
+
+
+class PeriodicTaskTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="periodic_tester",
+            password="StrongPassword123!",
+        )
+        self.other_user = User.objects.create_user(
+            username="other_tester",
+            password="StrongPassword123!",
+        )
+        self.client.force_authenticate(user=self.user)
+
+        self.category = Category.objects.create(
+            user=self.user,
+            name="Routine",
+            color="#4f46e5",
+        )
+        self.list_url = "/tasks/periodic-rules/"
+
+    def _detail_url(self, rule_id: int) -> str:
+        return f"/tasks/periodic-rules/{rule_id}/"
+
+    def test_validation_rejects_invalid_frequency_fields(self):
+        # Weekly rule without weekday should fail
+        res_weekly = self.client.post(
+            self.list_url,
+            {
+                "task_info": {"title": "Weekly review", "description": "", "category": []},
+                "frequency": "weekly",
+                "time_of_day": "10:00:00",
+            },
+            format="json",
+        )
+        self.assertEqual(res_weekly.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("weekday", res_weekly.data)
+
+        # Daily rule with weekday set should fail
+        res_daily = self.client.post(
+            self.list_url,
+            {
+                "task_info": {"title": "Daily check", "description": "", "category": []},
+                "frequency": "daily",
+                "time_of_day": "08:00:00",
+                "weekday": 1,
+            },
+            format="json",
+        )
+        self.assertEqual(res_daily.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("weekday", res_daily.data)
+
+        # Yearly rule with Feb 30 should fail
+        res_yearly = self.client.post(
+            self.list_url,
+            {
+                "task_info": {"title": "Annual event", "description": "", "category": []},
+                "frequency": "yearly",
+                "time_of_day": "12:00:00",
+                "month": 2,
+                "day_of_month": 30,
+            },
+            format="json",
+        )
+        self.assertEqual(res_yearly.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("day_of_month", res_yearly.data)
+
+    def test_create_periodic_rule_and_generate_task_with_occurrence_date(self):
+            tz = timezone.get_current_timezone()
+            fixed_now = timezone.make_aware(datetime(2026, 11, 26, 9, 0, 0), tz)
+
+            with patch("django.utils.timezone.now", return_value=fixed_now), patch(
+                "task_management.services.periodic_service.timezone.now",
+                return_value=fixed_now,
+                create=True,
+            ):
+                response = self.client.post(
+                    self.list_url,
+                    {
+                        "task_info": {
+                            "title": "Standup sync",
+                            "description": "Quick daily sync",
+                            "category": [self.category.id],
+                            "plan": None,
+                        },
+                        "frequency": "daily",
+                        "time_of_day": "11:00:00",
+                        "duration": "00:30:00",
+                        "is_active": True,
+                    },
+                    format="json",
+                )
+
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+            rule = PeriodicRule.objects.get(pk=response.data["id"])
+            rule_ct = ContentType.objects.get_for_model(PeriodicRule)
+
+            generated_tasks = list(
+                Task.objects.filter(content_type=rule_ct, object_id=rule.id).order_by(
+                    "occurrence_date"
+                )
+            )
+
+            # اگر ساخت تسک اولیه هنگام POST انجام نمی‌شود و به sync/job سپرده شده، اینجا هم بررسی می‌کنیم
+            if not generated_tasks:
+                try:
+                    sync_rule_upcoming_tasks(rule, now=fixed_now)
+                except TypeError:
+                    sync_rule_upcoming_tasks(rule)
+                generated_tasks = list(
+                    Task.objects.filter(content_type=rule_ct, object_id=rule.id).order_by(
+                        "occurrence_date"
+                    )
+                )
+
+            expected_occ = timezone.make_aware(datetime(2026, 11, 26, 11, 0, 0), tz)
+            self.assertGreaterEqual(len(generated_tasks), 1)
+            first_task = generated_tasks[0]
+            self.assertEqual(first_task.occurrence_date, expected_occ)
+            self.assertEqual(first_task.start_time, expected_occ)
+            self.assertEqual(first_task.end_time, expected_occ + timedelta(minutes=30))
+            self.assertEqual(first_task.status, Task.Status.PLANNED)
+            self.assertEqual(first_task.task_info.title, "Standup sync")
+            self.assertNotEqual(first_task.task_info_id, rule.task_info_id)
+
+    def test_generated_task_is_independent_and_rule_updates_affect_future_only(self):
+        tz = timezone.get_current_timezone()
+        t0 = timezone.make_aware(datetime(2026, 11, 1, 8, 0, 0), tz)
+
+        template_bt = BasicTask.objects.create(
+            user=self.user,
+            title="Original Periodic Title",
+            description="v1",
+        )
+        rule = PeriodicRule.objects.create(
+            task_info=template_bt,
+            frequency=PeriodicRule.Frequency.DAILY,
+            time_of_day=time(9, 0),
+            duration=timedelta(minutes=45),
+            is_active=True,
+        )
+
+        occ1 = timezone.make_aware(datetime(2026, 11, 1, 9, 0, 0), tz)
+        task1 = instantiate_periodic_task(rule, occ1)
+        self.assertIsNotNone(task1)
+
+        # Mutate task1's BasicTask title; rule template and future tasks must stay unaffected
+        task1.task_info.title = "Edited Single Task Only"
+        task1.task_info.save()
+
+        rule.refresh_from_db()
+        self.assertEqual(rule.task_info.title, "Original Periodic Title")
+
+        # Update rule template for future occurrences
+        rule.task_info.title = "Updated Future Title"
+        rule.task_info.save()
+
+        occ2 = timezone.make_aware(datetime(2026, 11, 2, 9, 0, 0), tz)
+        task2 = instantiate_periodic_task(rule, occ2)
+        self.assertIsNotNone(task2)
+        self.assertEqual(task2.task_info.title, "Updated Future Title")
+
+        # task1 still keeps its own edited title
+        task1.refresh_from_db()
+        self.assertEqual(task1.task_info.title, "Edited Single Task Only")
+
+    def test_idempotency_and_background_job_checks_last_occurrence_date(self):
+        tz = timezone.get_current_timezone()
+        template_bt = BasicTask.objects.create(
+            user=self.user,
+            title="Weekly Retro",
+            description="",
+        )
+        # 2026-11-26 is Thursday (weekday=3)
+        rule = PeriodicRule.objects.create(
+            task_info=template_bt,
+            frequency=PeriodicRule.Frequency.WEEKLY,
+            time_of_day=time(16, 0),
+            weekday=3,
+            is_active=True,
+        )
+
+        occ_this_week = timezone.make_aware(datetime(2026, 11, 26, 16, 0, 0), tz)
+        first = instantiate_periodic_task(rule, occ_this_week)
+        duplicate = instantiate_periodic_task(rule, occ_this_week)
+
+        self.assertIsNotNone(first)
+        self.assertIsNone(duplicate)
+
+        rule_ct = ContentType.objects.get_for_model(PeriodicRule)
+        self.assertEqual(
+            Task.objects.filter(
+                content_type=rule_ct,
+                object_id=rule.id,
+                occurrence_date=occ_this_week,
+            ).count(),
+            1,
+        )
+
+        # Advance time to 2026-11-27 (within 7-day weekly window for next Thursday 2026-12-03)
+        later_now = timezone.make_aware(datetime(2026, 11, 27, 10, 0, 0), tz)
+        created_count = generate_due_periodic_tasks(now=later_now)
+        self.assertEqual(created_count, 1)
+
+        occ_next_week = timezone.make_aware(datetime(2026, 12, 3, 16, 0, 0), tz)
+        self.assertTrue(
+            Task.objects.filter(
+                content_type=rule_ct,
+                object_id=rule.id,
+                occurrence_date=occ_next_week,
+            ).exists()
+        )
+
+    def test_month_end_clamping_for_monthly_rule(self):
+        tz = timezone.get_current_timezone()
+        template_bt = BasicTask.objects.create(
+            user=self.user,
+            title="End of month closing",
+            description="",
+        )
+        rule = PeriodicRule.objects.create(
+            task_info=template_bt,
+            frequency=PeriodicRule.Frequency.MONTHLY,
+            time_of_day=time(18, 0),
+            day_of_month=31,
+            is_active=True,
+        )
+
+        after_jan = timezone.make_aware(datetime(2026, 2, 1, 0, 0, 0), tz)
+        next_occ = get_next_occurrence(rule, after_jan)
+        # In non-leap year 2026, February has 28 days
+        expected_feb_28 = timezone.make_aware(datetime(2026, 2, 28, 18, 0, 0), tz)
+        self.assertEqual(next_occ, expected_feb_28)

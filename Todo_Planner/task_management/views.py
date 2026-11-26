@@ -9,22 +9,25 @@ from rest_framework.views import APIView
 
 User = get_user_model()
 
-from .models import(
-    Category, 
+from .models import (
+    Category,
     BasicTask,
-    Task, 
+    Task,
     Notification,
-    AutomaticRule
+    AutomaticRule,
+    PeriodicRule,
 )
 
 from .serializers import (
     CategorySerializer,
     TaskSerializer,
     NotificationSerializer,
-    AutomaticRuleSerializer
+    AutomaticRuleSerializer,
+    PeriodicRuleSerializer,
 )
 
 from .services.rule_validation import has_created_rule_cycle
+from .services.periodic_service import sync_rule_upcoming_tasks
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -35,7 +38,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
         return Category.objects.filter(
             user=self.request.user
         ).order_by("name")
-    
+
     def perform_create(self, serializer):
         return serializer.save(user=self.request.user)
 
@@ -142,10 +145,9 @@ class AutomaticRuleViewSet(viewsets.ModelViewSet):
                 is_active=data.get("is_active", instance.is_active),
             )
         return AutomaticRule(**data)
-    
+
     def _validate_no_cycle(self, serializer, instance=None):
         with transaction.atomic():
-            # User-level locking to prevent race conditions during parallel requests.
             User.objects.select_for_update().filter(pk=self.request.user.pk).first()
 
             user_rules = list(
@@ -187,4 +189,26 @@ class AutomaticRuleViewSet(viewsets.ModelViewSet):
         rule = self._validate_no_cycle(serializer, instance=instance)
         output_serializer = self.get_serializer(rule)
         return Response(output_serializer.data, status=status.HTTP_200_OK)
-    
+
+
+class PeriodicRuleViewSet(viewsets.ModelViewSet):
+    serializer_class = PeriodicRuleSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            PeriodicRule.objects.filter(task_info__user=self.request.user)
+            .select_related("task_info", "task_info__user", "task_info__plan")
+            .prefetch_related("task_info__category")
+            .order_by("-created_at", "-id")
+        )
+
+    def perform_create(self, serializer):
+        rule = serializer.save()
+        if rule.is_active:
+            transaction.on_commit(lambda: sync_rule_upcoming_tasks(rule))
+
+    def perform_update(self, serializer):
+        rule = serializer.save()
+        if rule.is_active:
+            transaction.on_commit(lambda: sync_rule_upcoming_tasks(rule))

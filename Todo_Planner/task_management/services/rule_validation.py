@@ -1,3 +1,4 @@
+import calendar
 from collections import deque
 from django.core.exceptions import ValidationError
 
@@ -84,3 +85,57 @@ def has_created_rule_cycle(candidate_rule, user_rules) -> bool:
                 queue.append(nxt)
 
     return False
+
+
+def validate_periodic_rule_fields(frequency, month=None, day_of_month=None, weekday=None):
+    errors = {}
+
+    if frequency == "daily":
+        if month is not None:
+            errors["month"] = "Month must be null for daily rules."
+        if day_of_month is not None:
+            errors["day_of_month"] = "Day of month must be null for daily rules."
+        if weekday is not None:
+            errors["weekday"] = "Weekday must be null for daily rules."
+
+    elif frequency == "weekly":
+        if weekday is None:
+            errors["weekday"] = "Weekday is required for weekly rules."
+        elif not (0 <= weekday <= 6):
+            errors["weekday"] = "Weekday must be between 0 (Monday) and 6 (Sunday)."
+        if month is not None:
+            errors["month"] = "Month must be null for weekly rules."
+        if day_of_month is not None:
+            errors["day_of_month"] = "Day of month must be null for weekly rules."
+
+    elif frequency == "monthly":
+        if day_of_month is None:
+            errors["day_of_month"] = "Day of month is required for monthly rules."
+        elif not (1 <= day_of_month <= 31):
+            errors["day_of_month"] = "Day of month must be between 1 and 31."
+        if month is not None:
+            errors["month"] = "Month must be null for monthly rules."
+        if weekday is not None:
+            errors["weekday"] = "Weekday must be null for monthly rules."
+
+    elif frequency == "yearly":
+        if month is None:
+            errors["month"] = "Month is required for yearly rules."
+        elif not (1 <= month <= 12):
+            errors["month"] = "Month must be between 1 and 12."
+
+        if day_of_month is None:
+            errors["day_of_month"] = "Day of month is required for yearly rules."
+        elif not (1 <= day_of_month <= 31):
+            errors["day_of_month"] = "Day of month must be between 1 and 31."
+
+        if month and day_of_month and (1 <= month <= 12):
+            max_day = calendar.monthrange(2024, month)[1]
+            if day_of_month > max_day:
+                errors["day_of_month"] = f"Invalid day {day_of_month} for month {month}."
+
+        if weekday is not None:
+            errors["weekday"] = "Weekday must be null for yearly rules."
+
+    if errors:
+        raise ValidationError(errors)

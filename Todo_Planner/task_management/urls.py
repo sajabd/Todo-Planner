@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import (
     AutomaticRuleViewSet,
+    PeriodicRuleViewSet,
     CategoryViewSet,
     TaskViewSet,
     NotificationListView,
@@ -12,6 +13,7 @@ from .views import (
 router = DefaultRouter()
 router.register(r"categories", CategoryViewSet, basename="category")
 router.register(r"automatic-rules", AutomaticRuleViewSet, basename="automatic-rule")
+router.register(r"periodic-rules", PeriodicRuleViewSet, basename="periodic-rule")
 router.register(r"", TaskViewSet, basename="task")
 
 urlpatterns = [

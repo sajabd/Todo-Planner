@@ -65,12 +65,21 @@ class Task(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition = (
+                condition=(
                     Q(start_time__isnull=True)
                     | Q(end_time__isnull=True)
                     | Q(end_time__gte=F('start_time'))
                 ),
-                name = 'end_time_after_start_time'
+                name='end_time_after_start_time'
+            ),
+            models.UniqueConstraint(
+                fields=["content_type", "object_id", "occurrence_date"],
+                condition=Q(
+                    content_type__isnull=False,
+                    object_id__isnull=False,
+                    occurrence_date__isnull=False,
+                ),
+                name="unique_rule_occurrence_task",
             ),
         ]
 
@@ -207,7 +216,7 @@ class Notification(models.Model):
         related_name="notifications",
     )
     task = models.ForeignKey(
-        "Task",  # نام مدل تسک خودتان را بگذارید
+        "Task",
         on_delete=models.CASCADE,
         related_name="notifications",
         null=True,
@@ -229,4 +238,3 @@ class Notification(models.Model):
                 name="unique_task_notification_event",
             )
         ]
-        

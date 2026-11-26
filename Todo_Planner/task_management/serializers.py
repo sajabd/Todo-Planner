@@ -3,9 +3,12 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from planner.models import Plan
-from .models import BasicTask, Task, Category, Notification, AutomaticRule
+from .models import BasicTask, Task, Category, Notification, AutomaticRule, PeriodicRule
 
-from .services.rule_validation import validate_single_trigger_match
+from .services.rule_validation import (
+    validate_single_trigger_match,
+    validate_periodic_rule_fields,
+)
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -68,9 +71,8 @@ class BasicTaskSerializer(serializers.ModelSerializer):
             )
         return plan
 
-    
+
 class TaskSerializer(serializers.ModelSerializer):
-    # Use BasicTaskSerializer so clients can provide BasicTask attributes directly
     task_info = BasicTaskSerializer()
 
     class Meta:
@@ -257,5 +259,89 @@ class AutomaticRuleSerializer(serializers.ModelSerializer):
                 if categories is not None:
                     basic_task.category.set(categories)
                 validated_data["task_info"] = basic_task
+
+        return super().update(instance, validated_data)
+
+
+class PeriodicRuleSerializer(serializers.ModelSerializer):
+    task_info = BasicTaskSerializer()
+
+    class Meta:
+        model = PeriodicRule
+        fields = [
+            "id",
+            "task_info",
+            "frequency",
+            "time_of_day",
+            "month",
+            "day_of_month",
+            "weekday",
+            "duration",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        instance = self.instance
+        frequency = attrs.get("frequency", getattr(instance, "frequency", None))
+        month = attrs["month"] if "month" in attrs else getattr(instance, "month", None)
+        day_of_month = (
+            attrs["day_of_month"]
+            if "day_of_month" in attrs
+            else getattr(instance, "day_of_month", None)
+        )
+        weekday = (
+            attrs["weekday"]
+            if "weekday" in attrs
+            else getattr(instance, "weekday", None)
+        )
+        duration = (
+            attrs["duration"]
+            if "duration" in attrs
+            else getattr(instance, "duration", None)
+        )
+
+        if duration is not None and duration.total_seconds() < 0:
+            raise serializers.ValidationError(
+                {"duration": "Duration cannot be negative."}
+            )
+
+        try:
+            validate_periodic_rule_fields(
+                frequency=frequency,
+                month=month,
+                day_of_month=day_of_month,
+                weekday=weekday,
+            )
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict or exc.messages)
+
+        return attrs
+
+    def create(self, validated_data):
+        task_info_data = dict(validated_data.pop("task_info"))
+        categories = task_info_data.pop("category", [])
+        request = self.context.get("request")
+        user = request.user if request else None
+
+        basic_task = BasicTask.objects.create(user=user, **task_info_data)
+        if categories:
+            basic_task.category.set(categories)
+
+        validated_data["task_info"] = basic_task
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        task_info_data = validated_data.pop("task_info", None)
+        if task_info_data and instance.task_info:
+            info_dict = dict(task_info_data)
+            categories = info_dict.pop("category", None)
+            for attr, value in info_dict.items():
+                setattr(instance.task_info, attr, value)
+            instance.task_info.save()
+            if categories is not None:
+                instance.task_info.category.set(categories)
 
         return super().update(instance, validated_data)
