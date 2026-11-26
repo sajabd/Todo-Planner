@@ -16,6 +16,7 @@ import CategoriesModal from "./components/tasks/CategoriesModal";
 import TaskFormModal from "./components/tasks/TaskFormModal";
 import TasksView from "./components/tasks/TasksView";
 import AutomaticRulesView from "./components/automation/AutomaticRulesView";
+import PeriodicRulesView from "./components/periodic/PeriodicRulesView";
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(Boolean(getAccessToken()));
@@ -253,6 +254,15 @@ export default function App() {
           error={tasksError}
           actions={taskActions}
           onRetry={refresh}
+          onNotice={setNotice}
+        />
+      )}
+
+      {activeTab === "periodic-rules" && (
+        <PeriodicRulesView
+          categories={categories}
+          plans={plans}
+          onTasksChanged={refresh}
           onNotice={setNotice}
         />
       )}

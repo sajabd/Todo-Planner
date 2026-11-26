@@ -7,6 +7,7 @@ import {
   CloudSun,
   LogOut,
   Moon,
+  Repeat,
   Sun,
   Target,
   UserCog,
@@ -16,11 +17,42 @@ import {
 import ProfileModal from "../auth/ProfileModal";
 
 const navItems = [
-  { id: "yearly", label: "Yearly", icon: CalendarDays, caption: "Big-picture goals" },
-  { id: "monthly", label: "Monthly", icon: ClipboardList, caption: "Month by month" },
-  { id: "weekly", label: "Weekly", icon: Clock3, caption: "Your next seven days" },
-  { id: "tasks", label: "Tasks", icon: CheckSquare, caption: "Day-to-day actions" },
-  { id: "rules", label: "Automatic rules", icon: Zap, caption: "Automated task triggers" },
+  {
+    id: "yearly",
+    label: "Yearly",
+    icon: CalendarDays,
+    caption: "Big-picture goals",
+  },
+  {
+    id: "monthly",
+    label: "Monthly",
+    icon: ClipboardList,
+    caption: "Month by month",
+  },
+  {
+    id: "weekly",
+    label: "Weekly",
+    icon: Clock3,
+    caption: "Your next seven days",
+  },
+  {
+    id: "tasks",
+    label: "Tasks",
+    icon: CheckSquare,
+    caption: "Day-to-day actions",
+  },
+  {
+    id: "periodic-rules",
+    label: "Periodic rules",
+    icon: Repeat,
+    caption: "Recurring task schedules",
+  },
+  {
+    id: "rules",
+    label: "Automatic rules",
+    icon: Zap,
+    caption: "Automated task triggers",
+  },
 ];
 
 export default function Sidebar({
@@ -89,8 +121,12 @@ export default function Sidebar({
                   <Icon size={18} />
                 </span>
                 <span className="grid flex-1 gap-0.5">
-                  <strong className="text-[13px] font-bold">{item.label}</strong>
-                  <small className="text-[10px] text-slate-400">{item.caption}</small>
+                  <strong className="text-[13px] font-bold">
+                    {item.label}
+                  </strong>
+                  <small className="text-[10px] text-slate-400">
+                    {item.caption}
+                  </small>
                 </span>
                 {active && (
                   <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
@@ -131,7 +167,9 @@ export default function Sidebar({
             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2.5 text-left text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition"
           >
             {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
-            <span>{theme === "light" ? "Dark appearance" : "Light appearance"}</span>
+            <span>
+              {theme === "light" ? "Dark appearance" : "Light appearance"}
+            </span>
             <span
               className={`ml-auto h-4 w-7 rounded-full p-0.5 transition ${
                 theme === "dark" ? "bg-indigo-500" : "bg-slate-300"
