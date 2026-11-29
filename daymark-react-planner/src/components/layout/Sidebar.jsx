@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Clock3,
   CloudSun,
+  Globe,
   LogOut,
   Moon,
   Repeat,
@@ -14,83 +15,94 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { getTranslations } from "../../utils/i18n";
 import ProfileModal from "../auth/ProfileModal";
-
-const navItems = [
-  {
-    id: "yearly",
-    label: "Yearly",
-    icon: CalendarDays,
-    caption: "Big-picture goals",
-  },
-  {
-    id: "monthly",
-    label: "Monthly",
-    icon: ClipboardList,
-    caption: "Month by month",
-  },
-  {
-    id: "weekly",
-    label: "Weekly",
-    icon: Clock3,
-    caption: "Your next seven days",
-  },
-  {
-    id: "tasks",
-    label: "Tasks",
-    icon: CheckSquare,
-    caption: "Day-to-day actions",
-  },
-  {
-    id: "periodic-rules",
-    label: "Periodic rules",
-    icon: Repeat,
-    caption: "Recurring task schedules",
-  },
-  {
-    id: "rules",
-    label: "Automatic rules",
-    icon: Zap,
-    caption: "Automated task triggers",
-  },
-];
 
 export default function Sidebar({
   activeTab,
   setActiveTab,
   theme,
   toggleTheme,
+  lang = "fa",
+  toggleLang,
   onLogout,
   onProfileSaved,
   mobileOpen,
   setMobileOpen,
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const t = getTranslations(lang);
+  const isRTL = lang === "fa";
+
+  const navItems = [
+    {
+      id: "yearly",
+      label: t.yearly,
+      icon: CalendarDays,
+      caption: t.yearlyCaption,
+    },
+    {
+      id: "monthly",
+      label: t.monthly,
+      icon: ClipboardList,
+      caption: t.monthlyCaption,
+    },
+    {
+      id: "weekly",
+      label: t.weekly,
+      icon: Clock3,
+      caption: t.weeklyCaption,
+    },
+    {
+      id: "tasks",
+      label: t.tasks,
+      icon: CheckSquare,
+      caption: t.tasksCaption,
+    },
+    {
+      id: "periodic-rules",
+      label: t.periodicRules,
+      icon: Repeat,
+      caption: t.periodicRulesCaption,
+    },
+    {
+      id: "rules",
+      label: t.automaticRules,
+      icon: Zap,
+      caption: t.automaticRulesCaption,
+    },
+  ];
+
+  const positionClasses = isRTL
+    ? `right-0 border-l ${
+        mobileOpen ? "max-md:translate-x-0" : "max-md:translate-x-full"
+      }`
+    : `left-0 border-r ${
+        mobileOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full"
+      }`;
 
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-30 flex w-[254px] flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1b1e2b] px-4 pt-7 pb-4 transition-transform duration-200 max-md:w-[min(290px,86vw)] max-md:shadow-2xl ${
-          mobileOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 z-30 flex w-[254px] flex-col border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1b1e2b] px-4 pt-7 pb-4 transition-transform duration-200 max-md:w-[min(290px,86vw)] max-md:shadow-2xl ${positionClasses}`}
       >
         <div className="flex items-center gap-2.5 px-2.5 font-display text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-md shadow-indigo-500/20">
             <Target size={21} />
           </span>
-          <span>daymark</span>
+          <span>{t.appName}</span>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="ml-auto hidden max-md:inline-grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="ms-auto hidden max-md:inline-grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
             aria-label="Close sidebar"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="mt-12 mb-3.5 px-2.5 text-[10px] font-bold tracking-[1.45px] text-slate-400">
-          YOUR WORKSPACE
+        <div className="mt-10 mb-3.5 px-2.5 text-[10px] font-bold tracking-[1.45px] text-slate-400">
+          {t.yourWorkspace}
         </div>
 
         <nav className="grid gap-1.5">
@@ -105,7 +117,7 @@ export default function Sidebar({
                   setActiveTab(item.id);
                   setMobileOpen(false);
                 }}
-                className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2.5 text-left transition ${
+                className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2.5 text-start transition ${
                   active
                     ? "border-indigo-500/15 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300"
                     : "border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
@@ -137,17 +149,28 @@ export default function Sidebar({
         </nav>
 
         <div className="mt-auto">
-          <div className="mx-1 mt-5 mb-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#222535] p-3.5">
-            <span className="mb-3 grid h-7 w-7 place-items-center rounded-lg bg-amber-100 text-amber-700">
+          <div className="mx-1 mt-4 mb-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#222535] p-3.5">
+            <span className="mb-2.5 grid h-7 w-7 place-items-center rounded-lg bg-amber-100 text-amber-700">
               <CloudSun size={18} />
             </span>
             <strong className="block text-xs font-bold text-slate-800 dark:text-slate-100">
-              Make it meaningful.
+              {t.makeItMeaningful}
             </strong>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-              Progress is built from small, consistent steps.
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              {t.makeItMeaningfulSub}
             </p>
           </div>
+
+          {toggleLang && (
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-start text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 transition"
+            >
+              <Globe size={17} />
+              <span>{t.languageToggle}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -155,29 +178,33 @@ export default function Sidebar({
               setMobileOpen(false);
               setProfileOpen(true);
             }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2.5 text-left text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-start text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition"
           >
             <UserCog size={17} />
-            <span>Account settings</span>
+            <span>{t.accountSettings}</span>
           </button>
 
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2.5 text-left text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-start text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition"
           >
             {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
             <span>
-              {theme === "light" ? "Dark appearance" : "Light appearance"}
+              {theme === "light" ? t.darkAppearance : t.lightAppearance}
             </span>
             <span
-              className={`ml-auto h-4 w-7 rounded-full p-0.5 transition ${
+              className={`ms-auto h-4 w-7 rounded-full p-0.5 transition ${
                 theme === "dark" ? "bg-indigo-500" : "bg-slate-300"
               }`}
             >
               <i
                 className={`block h-3 w-3 rounded-full bg-white shadow-2xs transition-transform ${
-                  theme === "dark" ? "translate-x-3" : ""
+                  theme === "dark"
+                    ? isRTL
+                      ? "-translate-x-3"
+                      : "translate-x-3"
+                    : ""
                 }`}
               />
             </span>
@@ -186,18 +213,18 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onLogout}
-            className="mt-2.5 flex w-full items-center gap-2.5 border-t border-slate-200 dark:border-slate-800 px-1.5 pt-4 pb-1 text-left text-slate-600 dark:text-slate-300 hover:text-rose-600 transition"
+            className="mt-2 flex w-full items-center gap-2.5 border-t border-slate-200 dark:border-slate-800 px-1.5 pt-3.5 pb-1 text-start text-slate-600 dark:text-slate-300 hover:text-rose-600 transition"
           >
             <span className="grid h-8 w-8 place-items-center rounded-full bg-indigo-100 dark:bg-indigo-950 font-bold text-indigo-600 dark:text-indigo-300">
-              D
+              {isRTL ? "د" : "D"}
             </span>
             <span className="grid flex-1 gap-0.5">
               <strong className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                My planner
+                {t.myPlanner}
               </strong>
-              <small className="text-[10px] text-slate-400">Sign out</small>
+              <small className="text-[10px] text-slate-400">{t.signOut}</small>
             </span>
-            <LogOut size={16} />
+            <LogOut size={16} className={isRTL ? "rotate-180" : ""} />
           </button>
         </div>
       </aside>
@@ -213,6 +240,7 @@ export default function Sidebar({
 
       {profileOpen && (
         <ProfileModal
+          lang={lang}
           onClose={() => setProfileOpen(false)}
           onSaved={(updated) => {
             if (onProfileSaved) onProfileSaved(updated);

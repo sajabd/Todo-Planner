@@ -1,7 +1,13 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 
-export default function Modal({ title, subtitle, onClose, children, wide = false }) {
+export default function Modal({
+  title,
+  subtitle,
+  onClose,
+  children,
+  wide = false,
+}) {
   useEffect(() => {
     const handleKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", handleKey);

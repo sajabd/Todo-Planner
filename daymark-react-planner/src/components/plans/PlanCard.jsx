@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { priorityMeta } from "../../utils/constants";
 import { formatRange } from "../../utils/dateUtils";
+import { fmtNum, getTranslations } from "../../utils/i18n";
 
 export default function PlanCard({
   plan,
@@ -17,10 +18,21 @@ export default function PlanCard({
   onEdit,
   onDelete,
   onAttachments,
+  lang = "fa",
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const meta = priorityMeta[plan.priority] || priorityMeta.low;
   const isCompleted = plan.status === "completed";
+  const t = getTranslations(lang);
+  const isRTL = lang === "fa";
+
+  const priorityText = isRTL
+    ? plan.priority === "high"
+      ? t.high
+      : plan.priority === "medium"
+      ? t.medium
+      : t.low
+    : plan.priority;
 
   return (
     <article
@@ -30,7 +42,7 @@ export default function PlanCard({
     >
       <button
         type="button"
-        title={isCompleted ? "Mark as planned" : "Mark as completed"}
+        title={isCompleted ? t.planned : t.completed}
         onClick={() => onToggle(plan)}
         aria-label="Toggle plan status"
         className={`mt-0.5 shrink-0 ${
@@ -54,7 +66,7 @@ export default function PlanCard({
           <span
             className={`inline-flex items-center rounded px-2 py-0.5 text-[9px] font-bold capitalize ${meta.badgeClass}`}
           >
-            {plan.priority}
+            {priorityText}
           </span>
         </div>
 
@@ -67,21 +79,21 @@ export default function PlanCard({
         <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[10px] text-slate-500 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays size={13} />
-            {formatRange(plan.start_date, plan.end_date)}
+            {formatRange(plan.start_date, plan.end_date, lang)}
           </span>
           {plan.attachments?.length > 0 && (
             <span className="inline-flex items-center gap-1">
               <Paperclip size={13} />
-              {plan.attachments.length}
+              {fmtNum(plan.attachments.length, lang)}
             </span>
           )}
         </div>
       </div>
 
-      <div className="ml-1 flex items-center gap-0.5 text-slate-400 max-md:flex-col">
+      <div className="ms-1 flex items-center gap-0.5 text-slate-400 max-md:flex-col">
         <button
           type="button"
-          title="Edit plan"
+          title={t.editPlanAction}
           onClick={() => onEdit(plan)}
           className="inline-grid h-8 w-8 place-items-center rounded-lg hover:bg-white/80 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white transition"
         >
@@ -89,7 +101,7 @@ export default function PlanCard({
         </button>
         <button
           type="button"
-          title="Attachments"
+          title={t.planAttachments}
           onClick={() => onAttachments(plan)}
           className="inline-grid h-8 w-8 place-items-center rounded-lg hover:bg-white/80 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white transition"
         >
@@ -114,16 +126,20 @@ export default function PlanCard({
                 onClick={() => setMenuOpen(false)}
                 className="fixed inset-0 z-20 cursor-default bg-transparent"
               />
-              <div className="absolute top-9 right-0 z-30 w-36 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-1 shadow-xl">
+              <div
+                className={`absolute top-9 ${
+                  isRTL ? "left-0" : "right-0"
+                } z-30 w-36 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-1 shadow-xl`}
+              >
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     onEdit(plan);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-[11px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
-                  <Pencil size={14} /> Edit plan
+                  <Pencil size={14} /> {t.editPlanAction}
                 </button>
                 <button
                   type="button"
@@ -131,9 +147,9 @@ export default function PlanCard({
                     setMenuOpen(false);
                     onDelete(plan);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-[11px] text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
                 >
-                  <Trash2 size={14} /> Delete plan
+                  <Trash2 size={14} /> {t.deletePlanAction}
                 </button>
               </div>
             </>

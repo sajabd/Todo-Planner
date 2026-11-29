@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { deleteTask, getCategories, getTasks, updateTask } from "../api";
 
-export function useTasks(authenticated, refreshKey, setNotice) {
+export function useTasks(authenticated, refreshKey, setNotice, lang = "fa") {
   const [tasks, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -27,7 +27,11 @@ export function useTasks(authenticated, refreshKey, setNotice) {
         setTasks(Array.isArray(taskData) ? taskData : []);
         setCategories(Array.isArray(catData) ? catData : []);
       } catch (err) {
-        if (live) setError(err.message || "Could not load tasks.");
+        if (live)
+          setError(
+            err.message ||
+              (lang === "fa" ? "خطا در دریافت کارها." : "Could not load tasks.")
+          );
       } finally {
         if (live) setLoading(false);
       }
@@ -37,21 +41,23 @@ export function useTasks(authenticated, refreshKey, setNotice) {
     return () => {
       live = false;
     };
-  }, [authenticated, refreshKey]);
+  }, [authenticated, refreshKey, lang]);
 
   async function removeTask(task, onSuccess) {
-    if (
-      !window.confirm(
-        `Delete “${task.task_info?.title}”? This cannot be undone.`
-      )
-    )
-      return;
+    const msg =
+      lang === "fa"
+        ? `آیا از حذف «${task.task_info?.title}» مطمئن هستید؟ این عملیات قابل بازگشت نیست.`
+        : `Delete “${task.task_info?.title}”? This cannot be undone.`;
+    if (!window.confirm(msg)) return;
     try {
       await deleteTask(task.id);
-      setNotice("Task deleted.");
+      setNotice(lang === "fa" ? "کار حذف شد." : "Task deleted.");
       onSuccess();
     } catch (err) {
-      setNotice(err.message || "Could not delete task.");
+      setNotice(
+        err.message ||
+          (lang === "fa" ? "حذف کار انجام نشد." : "Could not delete task.")
+      );
     }
   }
 
@@ -62,7 +68,12 @@ export function useTasks(authenticated, refreshKey, setNotice) {
       });
       onSuccess();
     } catch (err) {
-      setNotice(err.message || "Could not update task status.");
+      setNotice(
+        err.message ||
+          (lang === "fa"
+            ? "تغییر وضعیت کار انجام نشد."
+            : "Could not update task status.")
+      );
     }
   }
 

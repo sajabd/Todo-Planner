@@ -1,9 +1,21 @@
 import { useEffect, useState } from "react";
 import { deletePlan, getPlan, getPlans, updatePlan } from "../api";
 import { currentYear } from "../utils/constants";
-import { dateString, getWeeksInMonth, normalizePlan } from "../utils/dateUtils";
+import {
+  dateString,
+  getWeeksInJalaliMonth,
+  getWeeksInMonth,
+  normalizePlan,
+} from "../utils/dateUtils";
 
-export function usePlans(authenticated, refreshKey, weekMonth, setNotice) {
+export function usePlans(
+  authenticated,
+  refreshKey,
+  weekMonth,
+  setNotice,
+  lang = "fa",
+  jalaliWeekPeriod = null
+) {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -28,10 +40,11 @@ export function usePlans(authenticated, refreshKey, weekMonth, setNotice) {
             requests.push(getPlans({ type: "monthly", year: y, month: m }));
           }
         }
-        const weekDates = getWeeksInMonth(
-          weekMonth.getFullYear(),
-          weekMonth.getMonth()
-        );
+        const weekDates =
+          lang === "fa" && jalaliWeekPeriod
+            ? getWeeksInJalaliMonth(jalaliWeekPeriod.jy, jalaliWeekPeriod.jm)
+            : getWeeksInMonth(weekMonth.getFullYear(), weekMonth.getMonth());
+
         for (const w of weekDates) {
           requests.push(
             getPlans({ type: "weekly", start_date: dateString(w.start) })
@@ -72,12 +85,23 @@ export function usePlans(authenticated, refreshKey, weekMonth, setNotice) {
 
         const failures = results.filter((r) => r.status === "rejected");
         if (failures.length === results.length) {
-          setError(failures[0]?.reason?.message || "Could not load plans.");
+          setError(
+            failures[0]?.reason?.message ||
+              (lang === "fa"
+                ? "خطا در بارگذاری برنامه‌ها."
+                : "Could not load plans.")
+          );
         } else {
           setError("");
         }
       } catch (err) {
-        if (live) setError(err.message || "Could not load plans.");
+        if (live)
+          setError(
+            err.message ||
+              (lang === "fa"
+                ? "خطا در بارگذاری برنامه‌ها."
+                : "Could not load plans.")
+          );
       } finally {
         if (live) setLoading(false);
       }
@@ -87,16 +111,23 @@ export function usePlans(authenticated, refreshKey, weekMonth, setNotice) {
     return () => {
       live = false;
     };
-  }, [authenticated, refreshKey, weekMonth]);
+  }, [authenticated, refreshKey, weekMonth, lang, jalaliWeekPeriod]);
 
   async function removePlan(plan, onSuccess) {
-    if (!window.confirm(`Delete “${plan.title}”? This cannot be undone.`)) return;
+    const msg =
+      lang === "fa"
+        ? `آیا از حذف «${plan.title}» مطمئن هستید؟ این عملیات قابل بازگشت نیست.`
+        : `Delete “${plan.title}”? This cannot be undone.`;
+    if (!window.confirm(msg)) return;
     try {
       await deletePlan(plan.id);
-      setNotice("Plan deleted.");
+      setNotice(lang === "fa" ? "برنامه حذف شد." : "Plan deleted.");
       onSuccess();
     } catch (err) {
-      setNotice(err.message || "Could not delete plan.");
+      setNotice(
+        err.message ||
+          (lang === "fa" ? "حذف برنامه انجام نشد." : "Could not delete plan.")
+      );
     }
   }
 
@@ -109,7 +140,12 @@ export function usePlans(authenticated, refreshKey, weekMonth, setNotice) {
       });
       onSuccess();
     } catch (err) {
-      setNotice(err.message || "Could not update plan status.");
+      setNotice(
+        err.message ||
+          (lang === "fa"
+            ? "تغییر وضعیت برنامه انجام نشد."
+            : "Could not update plan status.")
+      );
     }
   }
 

@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { AlertCircle, Check } from "lucide-react";
 import { createTask, updateTask } from "../../api";
 import { toLocalDateTimeInput } from "../../utils/dateUtils";
+import { getTranslations } from "../../utils/i18n";
+import { LocalizedDateTimeInput } from "../common/JalaliDatePicker";
 import Modal from "../common/Modal";
 
 function normalizeCategoryIds(rawCategory) {
@@ -26,7 +28,10 @@ export default function TaskFormModal({
   plans,
   onClose,
   onSaved,
+  lang = "fa",
 }) {
+  const t = getTranslations(lang);
+
   const [form, setForm] = useState(() => {
     if (initialTask) {
       return {
@@ -94,7 +99,12 @@ export default function TaskFormModal({
       }
       onSaved();
     } catch (err) {
-      setError(err.message || "Could not save this task.");
+      setError(
+        err.message ||
+          (lang === "fa"
+            ? "ذخیره این کار انجام نشد."
+            : "Could not save this task.")
+      );
     } finally {
       setBusy(false);
     }
@@ -102,38 +112,34 @@ export default function TaskFormModal({
 
   return (
     <Modal
-      title={editing ? "Edit task" : "New task"}
-      subtitle={
-        editing
-          ? "Update your task details or schedule."
-          : "Add a concrete task to move your goals forward."
-      }
+      title={editing ? t.editTask : t.newTask}
+      subtitle={editing ? t.editTaskSub : t.newTaskSub}
       onClose={onClose}
     >
       <form className="grid gap-4" onSubmit={submit}>
         <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-          Task title
+          {t.taskTitle}
           <input
             autoFocus
             maxLength={255}
             required
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
-            placeholder="e.g. Draft project outline"
+            placeholder={t.taskTitlePlaceholder}
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
           />
         </label>
 
         <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
           <span>
-            Description{" "}
-            <span className="font-normal text-slate-400">Optional</span>
+            {t.description}{" "}
+            <span className="font-normal text-slate-400">({t.optional})</span>
           </span>
           <textarea
             rows="3"
             value={form.description}
             onChange={(e) => set("description", e.target.value)}
-            placeholder="Any extra notes or context?"
+            placeholder={t.taskDescPlaceholder}
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
           />
         </label>
@@ -141,8 +147,8 @@ export default function TaskFormModal({
         <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
           <div className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              Categories{" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.categories}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
             {categories.length > 0 ? (
               <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] p-2">
@@ -170,69 +176,67 @@ export default function TaskFormModal({
               </div>
             ) : (
               <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-[11px] font-normal text-slate-400">
-                No categories available
+                {t.noCategoriesAvail}
               </div>
             )}
           </div>
 
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              Linked plan{" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.linkedPlan}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
             <select
               value={form.plan}
               onChange={(e) => set("plan", e.target.value)}
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
             >
-              <option value="">None</option>
+              <option value="">{t.none}</option>
               {plans.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.title} ({p.plan_type})
+                  {p.title}
                 </option>
               ))}
             </select>
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
-          <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              Start time{" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.startTime}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
-            <input
-              type="datetime-local"
+            <LocalizedDateTimeInput
+              lang={lang}
               value={form.start_time}
-              onChange={(e) => set("start_time", e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
+              onChange={(val) => set("start_time", val)}
             />
-          </label>
+          </div>
 
-          <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+          <div className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              End time{" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.endTime}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
-            <input
-              type="datetime-local"
+            <LocalizedDateTimeInput
+              lang={lang}
               value={form.end_time}
-              onChange={(e) => set("end_time", e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
+              onChange={(val) => set("end_time", val)}
             />
-          </label>
+          </div>
         </div>
 
         {editing && (
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            Status
+            {t.status}
             <select
               value={form.status}
               onChange={(e) => set("status", e.target.value)}
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
             >
-              <option value="planned">Planned</option>
-              <option value="completed">Completed</option>
+              <option value="planned">{t.planned}</option>
+              <option value="completed">{t.completed}</option>
             </select>
           </label>
         )}
@@ -250,17 +254,17 @@ export default function TaskFormModal({
             onClick={onClose}
             className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
           >
-            Cancel
+            {t.cancel}
           </button>
           <button
             disabled={busy}
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 disabled:opacity-60 transition"
           >
             {busy ? (
-              "Saving…"
+              t.saving
             ) : (
               <>
-                <Check size={16} /> {editing ? "Save changes" : "Create task"}
+                <Check size={16} /> {editing ? t.saveChanges : t.createTask}
               </>
             )}
           </button>

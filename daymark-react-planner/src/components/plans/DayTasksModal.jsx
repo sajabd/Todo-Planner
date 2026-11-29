@@ -1,5 +1,7 @@
 import React, { useMemo } from "react";
 import { CalendarDays, CheckSquare, Plus } from "lucide-react";
+import { fmtDate } from "../../utils/dateUtils";
+import { fmtNum, getTranslations } from "../../utils/i18n";
 import Modal from "../common/Modal";
 import TaskCard from "../tasks/TaskCard";
 import BulkDeleteToolbar from "../tasks/BulkDeleteToolbar";
@@ -15,16 +17,6 @@ function toLocalDayKey(dateInput) {
   return `${year}-${month}-${day}`;
 }
 
-function formatDayHeading(dateObj) {
-  if (!dateObj) return "";
-  return dateObj.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 export default function DayTasksModal({
   date,
   tasks = [],
@@ -37,7 +29,9 @@ export default function DayTasksModal({
   onAddTaskForDay,
   onRefreshTasks,
   onNotice,
+  lang = "fa",
 }) {
+  const t = getTranslations(lang);
   const dayKey = useMemo(() => toLocalDayKey(date), [date]);
 
   const dayTasks = useMemo(() => {
@@ -65,14 +59,25 @@ export default function DayTasksModal({
     scopeKey: dayKey,
     onRefresh: onRefreshTasks,
     setNotice: onNotice,
+    lang,
   });
 
-  const completedCount = dayTasks.filter((t) => t.status === "completed").length;
+  const completedCount = dayTasks.filter((item) => item.status === "completed")
+    .length;
+
+  const heading = fmtDate(
+    date,
+    { weekday: "long", month: "short", day: "numeric", year: "numeric" },
+    lang
+  );
 
   return (
     <Modal
-      title={formatDayHeading(date)}
-      subtitle={`${dayTasks.length} ${dayTasks.length === 1 ? "task" : "tasks"} · ${completedCount} completed`}
+      title={heading}
+      subtitle={t.tasksSub(
+        fmtNum(dayTasks.length, lang),
+        fmtNum(completedCount, lang)
+      )}
       onClose={onClose}
       wide
     >
@@ -80,7 +85,7 @@ export default function DayTasksModal({
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             <CalendarDays size={15} />
-            <span>Scheduled tasks for this day</span>
+            <span>{t.scheduledTasksDay}</span>
           </div>
 
           <button
@@ -93,7 +98,7 @@ export default function DayTasksModal({
             }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-indigo-700 transition"
           >
-            <Plus size={15} /> Add task
+            <Plus size={15} /> {t.addTask}
           </button>
         </div>
 
@@ -104,20 +109,19 @@ export default function DayTasksModal({
           onToggleAll={toggleAll}
           onDeleteSelected={deleteSelected}
           onClear={clearSelection}
+          lang={lang}
         />
 
         {dayTasks.length === 0 ? (
           <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-slate-400">
             <CheckSquare size={24} />
             <strong className="text-xs text-slate-700 dark:text-slate-200">
-              No tasks scheduled on this day
+              {t.noTasksDayTitle}
             </strong>
-            <span className="text-[11px]">
-              Tasks with a start or end time on this date will appear here.
-            </span>
+            <span className="text-[11px]">{t.noTasksDayText}</span>
           </div>
         ) : (
-          <div className="grid max-h-[60vh] gap-2.5 overflow-y-auto pr-1">
+          <div className="grid max-h-[60vh] gap-2.5 overflow-y-auto pe-1">
             {dayTasks.map((task) => (
               <TaskCard
                 key={task.id}
@@ -128,11 +132,12 @@ export default function DayTasksModal({
                 selected={isSelected(task.id)}
                 onSelectToggle={toggleTask}
                 onToggle={onToggleTask}
-                onEdit={(t) => {
+                onEdit={(item) => {
                   onClose();
-                  onEditTask(t);
+                  onEditTask(item);
                 }}
                 onDelete={onDeleteTask}
+                lang={lang}
               />
             ))}
           </div>

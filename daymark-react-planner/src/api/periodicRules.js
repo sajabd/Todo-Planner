@@ -1,28 +1,25 @@
-import { apiRequest } from "./client";
+import { apiRequest } from "../api";
 
-const BASE = "/tasks/periodic-rules/";
-
-export async function listPeriodicRules() {
-  const data = await apiRequest(BASE);
-  return Array.isArray(data) ? data : data?.results || [];
+export function getPeriodicRules() {
+  return apiRequest("/tasks/periodic-rules/");
 }
 
-export async function createPeriodicRule(payload) {
-  return apiRequest(BASE, {
+export function createPeriodicRule(payload) {
+  return apiRequest("/tasks/periodic-rules/", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export async function updatePeriodicRule(id, payload) {
-  return apiRequest(`${BASE}${id}/`, {
+export function updatePeriodicRule(id, payload) {
+  return apiRequest(`/tasks/periodic-rules/${id}/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });
 }
 
-export async function deletePeriodicRule(id) {
-  return apiRequest(`${BASE}${id}/`, {
+export function deletePeriodicRule(id) {
+  return apiRequest(`/tasks/periodic-rules/${id}/`, {
     method: "DELETE",
   });
 }

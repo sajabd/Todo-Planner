@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertCircle,
+  ChevronLeft,
   ChevronRight,
   File,
   FileAudio,
@@ -18,9 +19,18 @@ import {
   getPlan,
   uploadAttachment,
 } from "../../api";
+import { fmtNum, getTranslations } from "../../utils/i18n";
 import Modal from "../common/Modal";
 
-export default function AttachmentsModal({ plan, onClose, onChanged }) {
+export default function AttachmentsModal({
+  plan,
+  onClose,
+  onChanged,
+  lang = "fa",
+}) {
+  const t = getTranslations(lang);
+  const isRTL = lang === "fa";
+
   const [detail, setDetail] = useState(plan);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,14 +70,20 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
       setDetail(fresh);
       onChanged();
     } catch (err) {
-      setError(err.message || "Upload failed.");
+      setError(
+        err.message ||
+          (isRTL ? "بارگذاری فایل ناموفق بود." : "Upload failed.")
+      );
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(id) {
-    if (!window.confirm("Delete this attachment?")) return;
+    const confirmMsg = isRTL
+      ? "آیا از حذف این پیوست مطمئن هستید؟"
+      : "Delete this attachment?";
+    if (!window.confirm(confirmMsg)) return;
     setError("");
     try {
       await deleteAttachment(id);
@@ -77,7 +93,10 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
       }));
       onChanged();
     } catch (err) {
-      setError(err.message || "Could not delete attachment.");
+      setError(
+        err.message ||
+          (isRTL ? "حذف پیوست انجام نشد." : "Could not delete attachment.")
+      );
     }
   }
 
@@ -95,7 +114,7 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
     );
 
   return (
-    <Modal title="Plan attachments" subtitle={plan.title} onClose={onClose} wide>
+    <Modal title={t.planAttachments} subtitle={plan.title} onClose={onClose} wide>
       <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-5">
         <div className="grid content-start gap-2">
           {(detail.attachments || []).length > 0 ? (
@@ -111,10 +130,10 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
                   <strong className="block truncate text-[11px] font-bold">
                     {a.original_name ||
                       a.file?.split("/").pop() ||
-                      "Attachment"}
+                      (isRTL ? "فایل پیوست" : "Attachment")}
                   </strong>
                   <span className="block text-[10px] text-slate-400">
-                    {a.caption || a.media_type || "File"}
+                    {a.caption || a.media_type || (isRTL ? "فایل" : "File")}
                   </span>
                 </div>
                 {a.file && (
@@ -126,15 +145,19 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
                     }
                     target="_blank"
                     rel="noreferrer"
-                    title="Open file"
+                    title={isRTL ? "باز کردن فایل" : "Open file"}
                     className="inline-grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-800"
                   >
-                    <ChevronRight size={17} />
+                    {isRTL ? (
+                      <ChevronLeft size={17} />
+                    ) : (
+                      <ChevronRight size={17} />
+                    )}
                   </a>
                 )}
                 <button
                   type="button"
-                  title="Delete attachment"
+                  title={isRTL ? "حذف پیوست" : "Delete attachment"}
                   onClick={() => remove(a.id)}
                   className="inline-grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
                 >
@@ -146,11 +169,9 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
             <div className="flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center text-slate-400">
               <Paperclip size={23} />
               <strong className="text-xs text-slate-800 dark:text-slate-100">
-                No attachments yet
+                {t.noAttachments}
               </strong>
-              <span className="text-[10px]">
-                Upload a document, image, audio, or video file.
-              </span>
+              <span className="text-[10px]">{t.noAttachmentsSub}</span>
             </div>
           )}
         </div>
@@ -161,7 +182,7 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
         >
           <div className="flex items-center gap-2 text-xs font-bold">
             <Upload size={17} className="text-indigo-600 dark:text-indigo-400" />
-            <span>Add an attachment</span>
+            <span>{t.addAttachment}</span>
           </div>
 
           <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1e2130] px-3 py-5 text-center hover:border-indigo-500 transition">
@@ -174,24 +195,24 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
               <Plus size={18} />
             </span>
             <strong className="break-all text-[10px] font-bold">
-              {file ? file.name : "Choose a file to upload"}
+              {file ? file.name : t.chooseFile}
             </strong>
             <small className="text-[10px] text-slate-400">
               {file
-                ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
-                : "Click to browse your device"}
+                ? `${fmtNum((file.size / 1024 / 1024).toFixed(2), lang)} MB`
+                : t.browseDevice}
             </small>
           </label>
 
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              Caption{" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.caption}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
             <input
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Add a short note"
+              placeholder={isRTL ? "یک یادداشت کوتاه بنویسید" : "Add a short note"}
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1e2130] px-3 py-2 text-xs font-normal outline-none focus:border-indigo-500"
             />
           </label>
@@ -208,10 +229,10 @@ export default function AttachmentsModal({ plan, onClose, onChanged }) {
             className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2.5 text-[11px] font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 disabled:opacity-60 transition"
           >
             {busy ? (
-              "Uploading…"
+              t.uploading
             ) : (
               <>
-                <Upload size={15} /> Upload attachment
+                <Upload size={15} /> {t.uploadAttachment}
               </>
             )}
           </button>

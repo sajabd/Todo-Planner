@@ -1,16 +1,19 @@
 import React from "react";
 import { AlertCircle, Plus } from "lucide-react";
+import { getTranslations } from "../../utils/i18n";
 
-export function LoadingState({ text = "Gathering your items…" }) {
+export function LoadingState({ text, lang = "fa" }) {
+  const t = getTranslations(lang);
   return (
     <div className="flex min-h-[120px] items-center justify-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600 dark:border-slate-700 dark:border-t-indigo-400" />
-      <span>{text}</span>
+      <span>{text || t.gatheringTasks}</span>
     </div>
   );
 }
 
-export function ErrorState({ title, error, onRetry }) {
+export function ErrorState({ title, error, onRetry, lang = "fa" }) {
+  const t = getTranslations(lang);
   return (
     <div className="flex min-h-[200px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 px-4 py-8 text-center">
       <AlertCircle className="text-rose-500" size={24} />
@@ -26,14 +29,22 @@ export function ErrorState({ title, error, onRetry }) {
           onClick={onRetry}
           className="mt-1 inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1e2130] px-3.5 py-2 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
         >
-          Try again
+          {t.tryAgain}
         </button>
       )}
     </div>
   );
 }
 
-export function EmptyState({ icon: Icon, title, text, actionLabel, onAction }) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  text,
+  actionLabel,
+  onAction,
+  lang = "fa",
+}) {
+  const t = getTranslations(lang);
   return (
     <div className="flex min-h-[200px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 px-4 py-8 text-center">
       {Icon && (
@@ -53,7 +64,7 @@ export function EmptyState({ icon: Icon, title, text, actionLabel, onAction }) {
           onClick={onAction}
           className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1e2130] px-3.5 py-2 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
         >
-          <Plus size={15} /> {actionLabel || "Add item"}
+          <Plus size={15} /> {actionLabel || t.addPlan}
         </button>
       )}
     </div>

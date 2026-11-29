@@ -1,9 +1,18 @@
 import React, { useState } from "react";
 import { AlertCircle, FolderPlus, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { createCategory, deleteCategory, updateCategory } from "../../api";
+import { getTranslations } from "../../utils/i18n";
 import Modal from "../common/Modal";
 
-export default function CategoriesModal({ categories, onClose, onChanged }) {
+export default function CategoriesModal({
+  categories,
+  onClose,
+  onChanged,
+  lang = "fa",
+}) {
+  const t = getTranslations(lang);
+  const isRTL = lang === "fa";
+
   const [name, setName] = useState("");
   const [color, setColor] = useState("#6558d9");
   const [editingCat, setEditingCat] = useState(null);
@@ -26,14 +35,20 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
       setColor("#6558d9");
       onChanged();
     } catch (err) {
-      setError(err.message || "Could not save category.");
+      setError(
+        err.message ||
+          (isRTL ? "ذخیره دسته‌بندی انجام نشد." : "Could not save category.")
+      );
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(cat) {
-    if (!window.confirm(`Delete category “${cat.name}”?`)) return;
+    const confirmMsg = isRTL
+      ? `آیا از حذف دسته‌بندی «${cat.name}» مطمئن هستید؟`
+      : `Delete category “${cat.name}”?`;
+    if (!window.confirm(confirmMsg)) return;
     setError("");
     try {
       await deleteCategory(cat.id);
@@ -43,7 +58,10 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
       }
       onChanged();
     } catch (err) {
-      setError(err.message || "Could not delete category.");
+      setError(
+        err.message ||
+          (isRTL ? "حذف دسته‌بندی انجام نشد." : "Could not delete category.")
+      );
     }
   }
 
@@ -55,8 +73,8 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
 
   return (
     <Modal
-      title="Task categories"
-      subtitle="Group your tasks with custom labels and colors."
+      title={t.taskCategories}
+      subtitle={t.taskCategoriesSub}
       onClose={onClose}
       wide
     >
@@ -78,13 +96,13 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
                   <strong className="block truncate text-[11px] font-bold">
                     {c.name}
                   </strong>
-                  <span className="block text-[10px] text-slate-400">
+                  <span dir="ltr" className="block text-[10px] text-slate-400">
                     {c.color}
                   </span>
                 </div>
                 <button
                   type="button"
-                  title="Edit category"
+                  title={t.editCategory}
                   onClick={() => startEdit(c)}
                   className="inline-grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-white dark:hover:bg-slate-800"
                 >
@@ -92,7 +110,7 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
                 </button>
                 <button
                   type="button"
-                  title="Delete category"
+                  title={isRTL ? "حذف دسته‌بندی" : "Delete category"}
                   onClick={() => remove(c)}
                   className="inline-grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
                 >
@@ -104,10 +122,12 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
             <div className="flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center text-slate-400">
               <Tag size={23} />
               <strong className="text-xs text-slate-800 dark:text-slate-100">
-                No categories yet
+                {t.noCategoriesAvail}
               </strong>
               <span className="text-[10px]">
-                Create a category to organize your tasks.
+                {isRTL
+                  ? "برای سازمان‌دهی کارها یک دسته‌بندی بسازید."
+                  : "Create a category to organize your tasks."}
               </span>
             </div>
           )}
@@ -122,23 +142,25 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
               size={18}
               className="text-indigo-600 dark:text-indigo-400"
             />
-            <span>{editingCat ? "Edit category" : "New category"}</span>
+            <span>{editingCat ? t.editCategory : t.newCategory}</span>
           </div>
 
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            Name
+            {t.name}
             <input
               required
               maxLength={200}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Work, Study, Personal"
+              placeholder={
+                isRTL ? "مثلاً: کار، مطالعه، شخصی" : "e.g. Work, Study, Personal"
+              }
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1e2130] px-3 py-2 text-xs font-normal outline-none focus:border-indigo-500"
             />
           </label>
 
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            Color
+            {t.color}
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -147,6 +169,7 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
                 className="h-9 w-12 cursor-pointer rounded-lg border border-slate-300 dark:border-slate-700 bg-white p-0.5"
               />
               <input
+                dir="ltr"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 placeholder="#6558d9"
@@ -173,7 +196,7 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
                 }}
                 className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-[11px] font-bold text-slate-600 dark:text-slate-300"
               >
-                Cancel
+                {t.cancel}
               </button>
             )}
             <button
@@ -181,12 +204,12 @@ export default function CategoriesModal({ categories, onClose, onChanged }) {
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2.5 text-[11px] font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 disabled:opacity-60 transition"
             >
               {busy ? (
-                "Saving…"
+                t.saving
               ) : editingCat ? (
-                "Update category"
+                t.updateCategory
               ) : (
                 <>
-                  <Plus size={16} /> Add category
+                  <Plus size={16} /> {t.addCategory}
                 </>
               )}
             </button>

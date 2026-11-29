@@ -1,4 +1,17 @@
 import { today } from "./constants";
+import {
+  dateToJalali,
+  gregorianToJalali,
+  jalaliMonthLength,
+  jalaliToDate,
+  jalaliToGregorian,
+  toPersianDigits,
+} from "./jalali";
+import {
+  GREGORIAN_MONTH_NAMES_EN,
+  JALALI_MONTH_NAMES,
+  WEEKDAYS_FULL_FA,
+} from "./i18n";
 
 export function dateString(date) {
   const y = date.getFullYear();
@@ -7,29 +20,69 @@ export function dateString(date) {
   return `${y}-${m}-${d}`;
 }
 
+export function jalaliDateString(date) {
+  const { jy, jm, jd } = dateToJalali(date);
+  return `${jy}-${String(jm).padStart(2, "0")}-${String(jd).padStart(2, "0")}`;
+}
+
 export function parseDate(value) {
   if (!value) return null;
-  const date = new Date(`${value}T12:00:00`);
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const clean = String(value).slice(0, 10);
+  const date = new Date(`${clean}T12:00:00`);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function startOfWeek(date) {
+// Start of week: Saturday in Persian (fa), Monday in English (en)
+export function startOfWeek(date, lang = "fa") {
   const d = new Date(date);
   d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  if (lang === "fa") {
+    // JS getDay(): 0=Sun, 1=Mon, ..., 6=Sat -> offset from Saturday is (day + 1) % 7
+    d.setDate(d.getDate() - ((d.getDay() + 1) % 7));
+  } else {
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  }
   return d;
 }
 
-export function fmtDate(value, options = { month: "short", day: "numeric" }) {
+export function fmtDate(value, options = { month: "short", day: "numeric" }, lang = "fa") {
   const d = parseDate(value);
-  return d ? d.toLocaleDateString(undefined, options) : "Date not set";
+  if (!d) return lang === "fa" ? "تاریخ نامشخص" : "Date not set";
+
+  if (lang === "fa") {
+    const { jy, jm, jd } = dateToJalali(d);
+    const monthName = JALALI_MONTH_NAMES[jm - 1] || "";
+    const parts = [];
+    if (options?.weekday) {
+      const satIndex = (d.getDay() + 1) % 7;
+      parts.push(WEEKDAYS_FULL_FA[satIndex]);
+    }
+    parts.push(`${toPersianDigits(jd)} ${monthName}`);
+    if (options?.year) {
+      parts.push(toPersianDigits(jy));
+    }
+    return parts.join(" ");
+  }
+
+  return d.toLocaleDateString("en-US", options);
 }
 
-export function fmtDateTime(value) {
+export function fmtDateTime(value, lang = "fa") {
   if (!value) return "";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(undefined, {
+
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+
+  if (lang === "fa") {
+    const { jm, jd } = dateToJalali(d);
+    const monthName = JALALI_MONTH_NAMES[jm - 1] || "";
+    return `${toPersianDigits(jd)} ${monthName}، ${toPersianDigits(`${hh}:${mm}`)}`;
+  }
+
+  return d.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -37,18 +90,49 @@ export function fmtDateTime(value) {
   });
 }
 
-export function formatRange(start, end) {
-  if (!start && !end) return "Dates not set";
-  if (!start) return `Until ${fmtDate(end)}`;
-  if (!end) return `From ${fmtDate(start)}`;
-  return `${fmtDate(start)} – ${fmtDate(end)}`;
+export function formatRange(start, end, lang = "fa") {
+  if (!start && !end) {
+    return lang === "fa" ? "بدون بازه زمانی" : "Dates not set";
+  }
+  if (!start) {
+    return lang === "fa"
+      ? `تا ${fmtDate(end, { month: "short", day: "numeric" }, lang)}`
+      : `Until ${fmtDate(end, { month: "short", day: "numeric" }, lang)}`;
+  }
+  if (!end) {
+    return lang === "fa"
+      ? `از ${fmtDate(start, { month: "short", day: "numeric" }, lang)}`
+      : `From ${fmtDate(start, { month: "short", day: "numeric" }, lang)}`;
+  }
+  const sDate = parseDate(start);
+  const eDate = parseDate(end);
+  const includeYear =
+    sDate &&
+    eDate &&
+    (lang === "fa"
+      ? dateToJalali(sDate).jy !== dateToJalali(eDate).jy
+      : sDate.getFullYear() !== eDate.getFullYear());
+
+  const opts = includeYear
+    ? { year: "numeric", month: "short", day: "numeric" }
+    : { month: "short", day: "numeric" };
+
+  return `${fmtDate(start, opts, lang)} – ${fmtDate(end, opts, lang)}`;
 }
 
-export function formatDateTimeRange(start, end) {
+export function formatDateTimeRange(start, end, lang = "fa") {
   if (!start && !end) return "";
-  if (!start) return `Until ${fmtDateTime(end)}`;
-  if (!end) return `Starts ${fmtDateTime(start)}`;
-  return `${fmtDateTime(start)} – ${fmtDateTime(end)}`;
+  if (!start) {
+    return lang === "fa"
+      ? `تا ${fmtDateTime(end, lang)}`
+      : `Until ${fmtDateTime(end, lang)}`;
+  }
+  if (!end) {
+    return lang === "fa"
+      ? `شروع ${fmtDateTime(start, lang)}`
+      : `Starts ${fmtDateTime(start, lang)}`;
+  }
+  return `${fmtDateTime(start, lang)} – ${fmtDateTime(end, lang)}`;
 }
 
 export function toLocalDateTimeInput(isoString) {
@@ -61,21 +145,85 @@ export function toLocalDateTimeInput(isoString) {
   )}:${pad(d.getMinutes())}`;
 }
 
-export function getPlanRange(type, year, month, startDate) {
+export function splitLocalDateTime(value) {
+  const local =
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)
+      ? value.slice(0, 16)
+      : toLocalDateTimeInput(value);
+  if (!local) return { date: "", time: "09:00" };
+  const [d, t] = local.split("T");
+  return { date: d || "", time: (t || "09:00").slice(0, 5) };
+}
+
+// Compute start_date & end_date (always ISO YYYY-MM-DD for backend API)
+export function getPlanRange(type, year, month, startDate, lang = "fa") {
+  const yNum = Number(year);
+  const mNum = Number(month);
+
+  if (lang === "fa") {
+    if (type === "yearly") {
+      const startG = jalaliToGregorian(yNum, 1, 1);
+      const lastDay = jalaliMonthLength(yNum, 12);
+      const endG = jalaliToGregorian(yNum, 12, lastDay);
+      return {
+        start_date: `${startG.gy}-${String(startG.gm).padStart(2, "0")}-${String(startG.gd).padStart(2, "0")}`,
+        end_date: `${endG.gy}-${String(endG.gm).padStart(2, "0")}-${String(endG.gd).padStart(2, "0")}`,
+      };
+    }
+    if (type === "monthly") {
+      const startG = jalaliToGregorian(yNum, mNum, 1);
+      const lastDay = jalaliMonthLength(yNum, mNum);
+      const endG = jalaliToGregorian(yNum, mNum, lastDay);
+      return {
+        start_date: `${startG.gy}-${String(startG.gm).padStart(2, "0")}-${String(startG.gd).padStart(2, "0")}`,
+        end_date: `${endG.gy}-${String(endG.gm).padStart(2, "0")}-${String(endG.gd).padStart(2, "0")}`,
+      };
+    }
+    const start = startOfWeek(parseDate(startDate) || today, "fa");
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    return { start_date: dateString(start), end_date: dateString(end) };
+  }
+
+  // English (Gregorian)
   if (type === "yearly") {
-    return { start_date: `${year}-01-01`, end_date: `${year}-12-31` };
+    return { start_date: `${yNum}-01-01`, end_date: `${yNum}-12-31` };
   }
   if (type === "monthly") {
-    const last = new Date(Number(year), Number(month), 0).getDate();
+    const last = new Date(yNum, mNum, 0).getDate();
     return {
-      start_date: `${year}-${String(month).padStart(2, "0")}-01`,
-      end_date: `${year}-${String(month).padStart(2, "0")}-${String(last).padStart(2, "0")}`,
+      start_date: `${yNum}-${String(mNum).padStart(2, "0")}-01`,
+      end_date: `${yNum}-${String(mNum).padStart(2, "0")}-${String(last).padStart(2, "0")}`,
     };
   }
-  const start = startOfWeek(parseDate(startDate) || today);
+  const start = startOfWeek(parseDate(startDate) || today, "en");
   const end = new Date(start);
   end.setDate(start.getDate() + 6);
   return { start_date: dateString(start), end_date: dateString(end) };
+}
+
+// Get calendar year & month (1..12) of a plan according to active calendar (Jalali vs Gregorian)
+export function getPlanCalendarYearMonth(plan, lang = "fa") {
+  const refDate = parseDate(plan.start_date) || parseDate(plan.end_date);
+  if (refDate) {
+    if (lang === "fa") {
+      // Midpoint check if plan spans across Gregorian year boundary (e.g. Farvardin starts in March)
+      const s = parseDate(plan.start_date);
+      const e = parseDate(plan.end_date);
+      const target =
+        s && e ? new Date((s.getTime() + e.getTime()) / 2) : refDate;
+      const { jy, jm } = dateToJalali(target);
+      return { year: jy, month: jm };
+    }
+    return {
+      year: refDate.getFullYear(),
+      month: refDate.getMonth() + 1,
+    };
+  }
+  return {
+    year: Number(plan.year) || (lang === "fa" ? dateToJalali(today).jy : today.getFullYear()),
+    month: Number(plan.month) || 1,
+  };
 }
 
 export function normalizePlan(plan) {
@@ -90,10 +238,29 @@ export function normalizePlan(plan) {
   };
 }
 
+// Weeks in a Gregorian month (for English view)
 export function getWeeksInMonth(year, monthIndex) {
   const first = new Date(year, monthIndex, 1, 12);
   const last = new Date(year, monthIndex + 1, 0, 12);
-  let cursor = startOfWeek(first);
+  let cursor = startOfWeek(first, "en");
+  const weeks = [];
+  while (cursor <= last) {
+    const start = new Date(cursor);
+    const end = new Date(cursor);
+    end.setDate(end.getDate() + 6);
+    weeks.push({ start, end, key: dateString(start) });
+    cursor = new Date(cursor);
+    cursor.setDate(cursor.getDate() + 7);
+  }
+  return weeks;
+}
+
+// Weeks in a Jalali month (jy, jm: 1..12) starting on Saturday
+export function getWeeksInJalaliMonth(jy, jm) {
+  const first = jalaliToDate(jy, jm, 1, 12);
+  const lastDay = jalaliMonthLength(jy, jm);
+  const last = jalaliToDate(jy, jm, lastDay, 12);
+  let cursor = startOfWeek(first, "fa");
   const weeks = [];
   while (cursor <= last) {
     const start = new Date(cursor);
@@ -111,4 +278,31 @@ export function dateOverlaps(plan, start, end) {
   const ps = parseDate(plan.start_date);
   const pe = parseDate(plan.end_date);
   return (!ps || ps <= end) && (!pe || pe >= start);
+}
+
+export function formatMonthYearTitle(year, month1Based, lang = "fa") {
+  if (lang === "fa") {
+    return `${JALALI_MONTH_NAMES[month1Based - 1] || ""} ${toPersianDigits(year)}`;
+  }
+  return `${GREGORIAN_MONTH_NAMES_EN[month1Based - 1] || ""} ${year}`;
+}
+
+export function getJalaliPartsFromISO(isoDateStr) {
+  const d = parseDate(isoDateStr) || today;
+  return dateToJalali(d);
+}
+
+export function isoFromJalaliParts(jy, jm, jd) {
+  const maxDay = jalaliMonthLength(Number(jy), Number(jm));
+  const safeDay = Math.min(Math.max(1, Number(jd)), maxDay);
+  const { gy, gm, gd } = jalaliToGregorian(Number(jy), Number(jm), safeDay);
+  return `${gy}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
+}
+
+export function getJalaliDayNumber(dateObj) {
+  return gregorianToJalali(
+    dateObj.getFullYear(),
+    dateObj.getMonth() + 1,
+    dateObj.getDate()
+  ).jd;
 }

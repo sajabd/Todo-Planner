@@ -1,4 +1,5 @@
 import React from "react";
+import { getTranslations } from "../../utils/i18n";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -6,6 +7,8 @@ export default function AppShell({
   onLogout,
   theme,
   toggleTheme,
+  lang = "fa",
+  toggleLang,
   activeTab,
   setActiveTab,
   children,
@@ -18,7 +21,9 @@ export default function AppShell({
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
 }) {
-  const isRulesTab = activeTab === "rules";
+  const isRulesTab = activeTab === "rules" || activeTab === "periodic-rules";
+  const isRTL = lang === "fa";
+  const t = getTranslations(lang);
 
   return (
     <div
@@ -30,18 +35,26 @@ export default function AppShell({
         setActiveTab={setActiveTab}
         theme={theme}
         toggleTheme={toggleTheme}
+        lang={lang}
+        toggleLang={toggleLang}
         onLogout={onLogout}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
       />
 
-      <main className="ml-[254px] max-md:ml-0 flex min-h-screen flex-col">
+      <main
+        className={`${
+          isRTL ? "mr-[254px] max-md:mr-0" : "ml-[254px] max-md:ml-0"
+        } flex min-h-screen flex-col`}
+      >
         <Topbar
           activeTab={activeTab}
           search={search}
           setSearch={setSearch}
           theme={theme}
           toggleTheme={toggleTheme}
+          lang={lang}
+          toggleLang={toggleLang}
           setMobileOpen={setMobileOpen}
           notifications={notifications}
           unreadCount={unreadCount}
@@ -53,13 +66,13 @@ export default function AppShell({
           {children}
         </div>
 
-        <footer className="flex items-center justify-between gap-4 px-10 pt-4 pb-6 max-lg:px-5 max-md:px-4 text-[9px] tracking-wider text-slate-400">
+        <footer className="flex items-center justify-between gap-4 px-10 pt-4 pb-6 max-lg:px-5 max-md:px-4 text-[10px] tracking-wider text-slate-400">
           <span>
-            DAYMARK <span className="px-1 text-indigo-500">·</span> MAKE SPACE
-            FOR WHAT MATTERS
+            {t.appName} <span className="px-1 text-indigo-500">·</span>{" "}
+            {t.footerTagline}
           </span>
           <span className="max-md:hidden">
-            {isRulesTab ? "Automated workflows, smoothly." : "One step at a time."}
+            {isRulesTab ? t.footerRules : t.footerDefault}
           </span>
         </footer>
       </main>

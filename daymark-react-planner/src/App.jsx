@@ -1,8 +1,25 @@
 import React, { useMemo, useState } from "react";
 import { clearTokens, getAccessToken, getPlan } from "./api";
-import { useNotifications, usePlans, useTheme, useTasks } from "./hooks";
-import { currentYear, today } from "./utils/constants";
-import { dateString, normalizePlan } from "./utils/dateUtils";
+import {
+  useLanguage,
+  useNotifications,
+  usePlans,
+  useTasks,
+  useTheme,
+} from "./hooks";
+import {
+  currentJalaliMonth,
+  currentJalaliYear,
+  currentYear,
+  getCurrentCalendarMonth,
+  getCurrentCalendarYear,
+  today,
+} from "./utils/constants";
+import {
+  dateString,
+  getPlanCalendarYearMonth,
+  normalizePlan,
+} from "./utils/dateUtils";
 
 import AuthScreen from "./components/auth/AuthScreen";
 import Toast from "./components/common/Toast";
@@ -21,14 +38,25 @@ import PeriodicRulesView from "./components/periodic/PeriodicRulesView";
 export default function App() {
   const [authenticated, setAuthenticated] = useState(Boolean(getAccessToken()));
   const { theme, toggleTheme } = useTheme();
+  const { lang, toggleLang } = useLanguage();
 
   const [activeTab, setActiveTab] = useState("yearly");
-  const [openYear, setOpenYear] = useState(currentYear);
-  const [monthlyYear, setMonthlyYear] = useState(currentYear);
-  const [selectedMonth, setSelectedMonth] = useState(today.getMonth() + 1);
-  const [weekMonth, setWeekMonth] = useState(
-    new Date(currentYear, today.getMonth(), 1),
+  const [openYear, setOpenYear] = useState(() =>
+    getCurrentCalendarYear(localStorage.getItem("planner_lang") || "fa")
   );
+  const [monthlyYear, setMonthlyYear] = useState(() =>
+    getCurrentCalendarYear(localStorage.getItem("planner_lang") || "fa")
+  );
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    getCurrentCalendarMonth(localStorage.getItem("planner_lang") || "fa")
+  );
+  const [weekMonth, setWeekMonth] = useState(
+    new Date(currentYear, today.getMonth(), 1)
+  );
+  const [jalaliWeekPeriod, setJalaliWeekPeriod] = useState({
+    jy: currentJalaliYear,
+    jm: currentJalaliMonth,
+  });
   const [selectedWeek, setSelectedWeek] = useState(null);
 
   const [notice, setNotice] = useState("");
@@ -39,13 +67,29 @@ export default function App() {
 
   const refresh = () => setRefreshKey((k) => k + 1);
 
+  const handleToggleLanguage = () => {
+    const nextLang = lang === "fa" ? "en" : "fa";
+    toggleLang();
+    setOpenYear(getCurrentCalendarYear(nextLang));
+    setMonthlyYear(getCurrentCalendarYear(nextLang));
+    setSelectedMonth(getCurrentCalendarMonth(nextLang));
+    setSelectedWeek(null);
+  };
+
   const {
     plans,
     loading: plansLoading,
     error: plansError,
     removePlan,
     togglePlanStatus,
-  } = usePlans(authenticated, refreshKey, weekMonth, setNotice);
+  } = usePlans(
+    authenticated,
+    refreshKey,
+    weekMonth,
+    setNotice,
+    lang,
+    jalaliWeekPeriod
+  );
 
   const {
     tasks,
@@ -54,34 +98,14 @@ export default function App() {
     error: tasksError,
     removeTask,
     toggleTaskStatus,
-  } = useTasks(authenticated, refreshKey, setNotice);
+  } = useTasks(authenticated, refreshKey, setNotice, lang);
 
   const {
     notifications,
     unreadCount,
     markRead: markNotificationRead,
     markAllRead: markAllNotificationsRead,
-  } = useNotifications(authenticated, refreshKey, setNotice);
-
-  const basicTasks = useMemo(() => {
-    const map = new Map();
-    tasks.forEach((t) => {
-      const info = t.task_info;
-      if (!info) return;
-      const id = typeof info === "object" ? info.id : info;
-      if (!id) return;
-      if (!map.has(Number(id))) {
-        map.set(Number(id), {
-          id: Number(id),
-          title:
-            (typeof info === "object" && info.title) ||
-            t.title ||
-            `Task #${id}`,
-        });
-      }
-    });
-    return Array.from(map.values());
-  }, [tasks]);
+  } = useNotifications(authenticated, refreshKey, setNotice, lang);
 
   const filteredPlans = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -90,8 +114,8 @@ export default function App() {
       [p.title, p.description, p.priority, p.status, p.plan_type].some((v) =>
         String(v || "")
           .toLowerCase()
-          .includes(q),
-      ),
+          .includes(q)
+      )
     );
   }, [plans, search]);
 
@@ -101,7 +125,7 @@ export default function App() {
     return tasks.filter((t) => {
       const catIds = Array.isArray(t.task_info?.category)
         ? t.task_info.category.map((c) =>
-            typeof c === "object" && c !== null ? c.id : c,
+            typeof c === "object" && c !== null ? c.id : c
           )
         : [t.task_info?.category];
       const catNames = categories
@@ -118,7 +142,7 @@ export default function App() {
       ].some((v) =>
         String(v || "")
           .toLowerCase()
-          .includes(q),
+          .includes(q)
       );
     });
   }, [tasks, categories, plans, search]);
@@ -126,9 +150,9 @@ export default function App() {
   const planActions = {
     add: (
       type,
-      year = currentYear,
-      month = today.getMonth() + 1,
-      week = dateString(today),
+      year = getCurrentCalendarYear(lang),
+      month = getCurrentCalendarMonth(lang),
+      week = dateString(today)
     ) =>
       setModal({ type: "plan", plan: null, planType: type, year, month, week }),
     edit: async (plan) => {
@@ -140,7 +164,12 @@ export default function App() {
           planType: detail.plan_type,
         });
       } catch (err) {
-        setNotice(err.message || "Could not open plan.");
+        setNotice(
+          err.message ||
+            (lang === "fa"
+              ? "باز کردن برنامه انجام نشد."
+              : "Could not open plan.")
+        );
       }
     },
     remove: (plan) => removePlan(plan, refresh),
@@ -153,7 +182,9 @@ export default function App() {
     addForDay: (dayDate) => {
       const d = new Date(dayDate);
       const pad = (n) => String(n).padStart(2, "0");
-      const midnightLocal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T00:00`;
+      const midnightLocal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
+        d.getDate()
+      )}T00:00`;
       setModal({
         type: "task",
         task: {
@@ -174,7 +205,13 @@ export default function App() {
   }
 
   if (!authenticated) {
-    return <AuthScreen onAuthenticated={() => setAuthenticated(true)} />;
+    return (
+      <AuthScreen
+        onAuthenticated={() => setAuthenticated(true)}
+        lang={lang}
+        toggleLang={handleToggleLanguage}
+      />
+    );
   }
 
   return (
@@ -182,6 +219,8 @@ export default function App() {
       onLogout={handleLogout}
       theme={theme}
       toggleTheme={toggleTheme}
+      lang={lang}
+      toggleLang={handleToggleLanguage}
       activeTab={activeTab}
       setActiveTab={setActiveTab}
       search={search}
@@ -193,13 +232,13 @@ export default function App() {
       onMarkNotificationRead={markNotificationRead}
       onMarkAllNotificationsRead={markAllNotificationsRead}
     >
-      <Toast message={notice} onClose={() => setNotice("")} />
+      <Toast message={notice} onClose={() => setNotice("")} lang={lang} />
 
       {activeTab === "yearly" && (
         <YearlyView
           plans={filteredPlans}
           years={filteredPlans
-            .map((p) => Number((p.start_date || "").slice(0, 4)))
+            .map((p) => getPlanCalendarYearMonth(p, lang).year)
             .filter(Boolean)}
           openYear={openYear}
           setOpenYear={setOpenYear}
@@ -207,6 +246,7 @@ export default function App() {
           error={plansError}
           actions={planActions}
           onRetry={refresh}
+          lang={lang}
         />
       )}
 
@@ -221,6 +261,7 @@ export default function App() {
           error={plansError}
           actions={planActions}
           onRetry={refresh}
+          lang={lang}
         />
       )}
 
@@ -231,6 +272,8 @@ export default function App() {
           categories={categories}
           weekMonth={weekMonth}
           setWeekMonth={setWeekMonth}
+          jalaliWeekPeriod={jalaliWeekPeriod}
+          setJalaliWeekPeriod={setJalaliWeekPeriod}
           selectedWeek={selectedWeek}
           setSelectedWeek={setSelectedWeek}
           loading={plansLoading}
@@ -242,6 +285,7 @@ export default function App() {
           onEditTask={taskActions?.edit}
           onDeleteTask={taskActions?.remove}
           onAddTaskForDay={taskActions?.addForDay}
+          lang={lang}
         />
       )}
 
@@ -255,6 +299,7 @@ export default function App() {
           actions={taskActions}
           onRetry={refresh}
           onNotice={setNotice}
+          lang={lang}
         />
       )}
 
@@ -264,6 +309,7 @@ export default function App() {
           plans={plans}
           onTasksChanged={refresh}
           onNotice={setNotice}
+          lang={lang}
         />
       )}
 
@@ -272,6 +318,7 @@ export default function App() {
           categories={categories}
           plans={plans}
           onNotice={setNotice}
+          lang={lang}
         />
       )}
 
@@ -279,7 +326,7 @@ export default function App() {
         <PlanFormModal
           key={`${modal.plan?.id || "new"}-${modal.planType}-${modal.year}-${
             modal.month
-          }-${modal.week}`}
+          }-${modal.week}-${lang}`}
           initialPlan={modal.plan}
           planType={modal.planType}
           initialYear={modal.year}
@@ -288,9 +335,12 @@ export default function App() {
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            setNotice("Your plan has been saved.");
+            setNotice(
+              lang === "fa" ? "برنامه شما ذخیره شد." : "Your plan has been saved."
+            );
             refresh();
           }}
+          lang={lang}
         />
       )}
 
@@ -300,21 +350,27 @@ export default function App() {
           plan={modal.plan}
           onClose={() => setModal(null)}
           onChanged={refresh}
+          lang={lang}
         />
       )}
 
       {modal?.type === "task" && (
         <TaskFormModal
-          key={`${modal.task?.id || "new-task"}-${modal.task?.start_time || ""}`}
+          key={`${modal.task?.id || "new-task"}-${
+            modal.task?.start_time || ""
+          }-${lang}`}
           initialTask={modal.task}
           categories={categories}
           plans={plans}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            setNotice("Your task has been saved.");
+            setNotice(
+              lang === "fa" ? "کار شما ذخیره شد." : "Your task has been saved."
+            );
             refresh();
           }}
+          lang={lang}
         />
       )}
 
@@ -323,6 +379,7 @@ export default function App() {
           categories={categories}
           onClose={() => setModal(null)}
           onChanged={refresh}
+          lang={lang}
         />
       )}
     </AppShell>

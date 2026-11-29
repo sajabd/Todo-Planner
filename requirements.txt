@@ -5,3 +5,6 @@ djangorestframework-simplejwt
 redis
 celery
 django-celery-beat
+packaging
+requests
+jdatetime

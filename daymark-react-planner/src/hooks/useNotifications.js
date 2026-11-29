@@ -5,7 +5,7 @@ import {
   markNotificationRead,
 } from "../api";
 
-export function useNotifications(authenticated, refreshKey, setNotice) {
+export function useNotifications(authenticated, refreshKey, setNotice, lang = "fa") {
   const [notifications, setNotifications] = useState([]);
 
   const unreadCount = useMemo(
@@ -25,7 +25,7 @@ export function useNotifications(authenticated, refreshKey, setNotice) {
         const data = await getNotifications();
         if (live) setNotifications(Array.isArray(data) ? data : []);
       } catch {
-        // Silently ignore polling errors if backend endpoint is not ready yet
+        // Silently ignore polling errors
       }
     }
 
@@ -44,7 +44,12 @@ export function useNotifications(authenticated, refreshKey, setNotice) {
         prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
       );
     } catch (err) {
-      setNotice?.(err.message || "Could not update notification.");
+      setNotice?.(
+        err.message ||
+          (lang === "fa"
+            ? "به‌روزرسانی اعلان انجام نشد."
+            : "Could not update notification.")
+      );
     }
   }
 
@@ -53,7 +58,12 @@ export function useNotifications(authenticated, refreshKey, setNotice) {
       await markAllNotificationsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     } catch (err) {
-      setNotice?.(err.message || "Could not mark notifications as read.");
+      setNotice?.(
+        err.message ||
+          (lang === "fa"
+            ? "علامت‌گذاری همه اعلان‌ها انجام نشد."
+            : "Could not mark notifications as read.")
+      );
     }
   }
 

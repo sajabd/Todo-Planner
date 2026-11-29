@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { deleteTask } from "../api";
+import { fmtNum } from "../utils/i18n";
 
-export function useBulkTaskSelection(visibleTasks = [], { scopeKey = "", onRefresh, setNotice } = {}) {
+export function useBulkTaskSelection(
+  visibleTasks = [],
+  { scopeKey = "", onRefresh, setNotice, lang = "fa" } = {}
+) {
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
@@ -18,7 +22,8 @@ export function useBulkTaskSelection(visibleTasks = [], { scopeKey = "", onRefre
 
   const selectedCount = selectedIds.length;
   const allSelected =
-    visibleTasks.length > 0 && visibleTasks.every((task) => selectedIds.includes(task.id));
+    visibleTasks.length > 0 &&
+    visibleTasks.every((task) => selectedIds.includes(task.id));
 
   function isSelected(taskId) {
     return selectedIds.includes(taskId);
@@ -26,7 +31,9 @@ export function useBulkTaskSelection(visibleTasks = [], { scopeKey = "", onRefre
 
   function toggleTask(taskId) {
     setSelectedIds((prev) =>
-      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+      prev.includes(taskId)
+        ? prev.filter((id) => id !== taskId)
+        : [...prev, taskId]
     );
   }
 
@@ -45,9 +52,13 @@ export function useBulkTaskSelection(visibleTasks = [], { scopeKey = "", onRefre
   async function deleteSelected() {
     if (selectedIds.length === 0 || bulkDeleting) return;
     const countToDelete = selectedIds.length;
-    const confirmed = window.confirm(
-      `Delete ${countToDelete} selected ${countToDelete === 1 ? "task" : "tasks"}? This cannot be undone.`
-    );
+    const confirmMsg =
+      lang === "fa"
+        ? `آیا از حذف ${fmtNum(countToDelete, "fa")} کار انتخاب‌شده مطمئن هستید؟ این عملیات قابل بازگشت نیست.`
+        : `Delete ${countToDelete} selected ${
+            countToDelete === 1 ? "task" : "tasks"
+          }? This cannot be undone.`;
+    const confirmed = window.confirm(confirmMsg);
     if (!confirmed) return;
 
     setBulkDeleting(true);
@@ -62,16 +73,31 @@ export function useBulkTaskSelection(visibleTasks = [], { scopeKey = "", onRefre
 
       if (failedCount === 0) {
         setNotice?.(
-          succeededCount === 1
+          lang === "fa"
+            ? succeededCount === 1
+              ? "کار حذف شد."
+              : `${fmtNum(succeededCount, "fa")} کار حذف شدند.`
+            : succeededCount === 1
             ? "Task deleted."
             : `${succeededCount} tasks deleted.`
         );
       } else if (succeededCount > 0) {
         setNotice?.(
-          `Deleted ${succeededCount} ${succeededCount === 1 ? "task" : "tasks"}, but ${failedCount} failed.`
+          lang === "fa"
+            ? `${fmtNum(succeededCount, "fa")} کار حذف شد، اما حذف ${fmtNum(
+                failedCount,
+                "fa"
+              )} مورد ناموفق بود.`
+            : `Deleted ${succeededCount} ${
+                succeededCount === 1 ? "task" : "tasks"
+              }, but ${failedCount} failed.`
         );
       } else {
-        setNotice?.("Could not delete selected tasks.");
+        setNotice?.(
+          lang === "fa"
+            ? "حذف کارهای انتخاب‌شده انجام نشد."
+            : "Could not delete selected tasks."
+        );
       }
 
       if (onRefresh) {

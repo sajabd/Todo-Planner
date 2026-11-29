@@ -9,6 +9,7 @@ import TaskCard from "./TaskCard";
 import BulkDeleteToolbar from "./BulkDeleteToolbar";
 import { useBulkTaskSelection } from "../../hooks";
 import { today } from "../../utils/constants";
+import { fmtNum, getTranslations } from "../../utils/i18n";
 
 function toLocalDayKey(dateInput) {
   if (!dateInput) return "";
@@ -24,7 +25,7 @@ function normalizeTaskCategoryIds(rawCategory) {
   if (!Array.isArray(rawCategory)) {
     if (rawCategory == null || rawCategory === "") return [];
     const num = Number(
-      typeof rawCategory === "object" ? rawCategory.id : rawCategory,
+      typeof rawCategory === "object" ? rawCategory.id : rawCategory
     );
     return Number.isFinite(num) ? [num] : [];
   }
@@ -43,7 +44,9 @@ export default function TasksView({
   actions,
   onRetry,
   onNotice,
+  lang = "fa",
 }) {
+  const t = getTranslations(lang);
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [onlyToday, setOnlyToday] = useState(false);
@@ -51,11 +54,11 @@ export default function TasksView({
   const todayKey = useMemo(() => toLocalDayKey(today), []);
 
   const visibleTasks = useMemo(() => {
-    return tasks.filter((t) => {
-      if (statusFilter !== "all" && t.status !== statusFilter) return false;
+    return tasks.filter((item) => {
+      if (statusFilter !== "all" && item.status !== statusFilter) return false;
 
       if (categoryFilter !== "all") {
-        const catIds = normalizeTaskCategoryIds(t.task_info?.category);
+        const catIds = normalizeTaskCategoryIds(item.task_info?.category);
         if (categoryFilter === "none" && catIds.length > 0) return false;
         if (
           categoryFilter !== "none" &&
@@ -65,8 +68,8 @@ export default function TasksView({
       }
 
       if (onlyToday) {
-        const startKey = toLocalDayKey(t.start_time);
-        const endKey = toLocalDayKey(t.end_time);
+        const startKey = toLocalDayKey(item.start_time);
+        const endKey = toLocalDayKey(item.end_time);
         if (startKey && endKey) {
           if (!(todayKey >= startKey && todayKey <= endKey)) return false;
         } else if (startKey !== todayKey && endKey !== todayKey) {
@@ -91,23 +94,27 @@ export default function TasksView({
     scopeKey: `${statusFilter}|${categoryFilter}|${onlyToday}`,
     onRefresh: onRetry,
     setNotice: onNotice,
+    lang,
   });
 
-  const completedCount = tasks.filter((t) => t.status === "completed").length;
+  const completedCount = tasks.filter((item) => item.status === "completed")
+    .length;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-end justify-between gap-5 max-md:flex-col max-md:items-start">
         <div>
           <span className="text-[10px] font-bold tracking-[1.45px] text-slate-400">
-            DAY-TO-DAY ACTION
+            {t.dayToDayAction}
           </span>
           <h1 className="mt-2 mb-1.5 font-display text-3xl font-extrabold tracking-tight">
-            Tasks
+            {t.tasksTitle}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {tasks.length} {tasks.length === 1 ? "task" : "tasks"} ·{" "}
-            {completedCount} completed
+            {t.tasksSub(
+              fmtNum(tasks.length, lang),
+              fmtNum(completedCount, lang)
+            )}
           </p>
         </div>
 
@@ -117,14 +124,14 @@ export default function TasksView({
             onClick={actions.categories}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1e2130] px-3.5 py-2.5 text-[11px] font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition"
           >
-            <Tag size={15} /> Categories
+            <Tag size={15} /> {t.categories}
           </button>
           <button
             type="button"
             onClick={actions.add}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-[11px] font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 transition"
           >
-            <Plus size={17} /> New task
+            <Plus size={17} /> {t.newTask}
           </button>
         </div>
       </div>
@@ -133,9 +140,9 @@ export default function TasksView({
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] p-1">
             {[
-              { id: "all", label: "All" },
-              { id: "planned", label: "Planned" },
-              { id: "completed", label: "Completed" },
+              { id: "all", label: t.all },
+              { id: "planned", label: t.planned },
+              { id: "completed", label: t.completed },
             ].map((f) => (
               <button
                 key={f.id}
@@ -162,7 +169,7 @@ export default function TasksView({
             }`}
           >
             <CalendarCheck2 size={15} />
-            <span>Today tasks</span>
+            <span>{t.todayTasks}</span>
           </button>
         </div>
 
@@ -173,8 +180,8 @@ export default function TasksView({
             aria-label="Filter by category"
             className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2130] px-3 py-2 text-[11px] text-slate-700 dark:text-slate-200 outline-none"
           >
-            <option value="all">All categories</option>
-            <option value="none">Uncategorized</option>
+            <option value="all">{t.allCategories}</option>
+            <option value="none">{t.uncategorized}</option>
             {categories.map((c) => (
               <option key={c.id} value={String(c.id)}>
                 {c.name}
@@ -185,28 +192,28 @@ export default function TasksView({
       </div>
 
       {loading ? (
-        <LoadingState text="Gathering your tasks…" />
+        <LoadingState text={t.gatheringTasks} lang={lang} />
       ) : error ? (
         <ErrorState
-          title="We couldn't load these tasks"
+          title={t.loadTasksError}
           error={error}
           onRetry={onRetry}
+          lang={lang}
         />
       ) : !visibleTasks.length ? (
         <EmptyState
           icon={CheckSquare}
           title={
             tasks.length || onlyToday
-              ? "No tasks match your filters"
-              : "No tasks here yet"
+              ? t.noTasksFilterTitle
+              : t.noTasksEmptyTitle
           }
           text={
-            tasks.length || onlyToday
-              ? "Try clearing your filters to see all tasks."
-              : "Add a task to turn an intention into an action."
+            tasks.length || onlyToday ? t.noTasksFilterText : t.noTasksEmptyText
           }
-          actionLabel={!tasks.length ? "Add a task" : undefined}
+          actionLabel={!tasks.length ? t.addTask : undefined}
           onAction={!tasks.length ? actions.add : undefined}
+          lang={lang}
         />
       ) : (
         <div className="grid gap-2.5">
@@ -217,6 +224,7 @@ export default function TasksView({
             onToggleAll={toggleAll}
             onDeleteSelected={deleteSelected}
             onClear={clearSelection}
+            lang={lang}
           />
 
           {visibleTasks.map((task) => (
@@ -231,6 +239,7 @@ export default function TasksView({
               onToggle={actions.toggle}
               onEdit={actions.edit}
               onDelete={actions.remove}
+              lang={lang}
             />
           ))}
         </div>

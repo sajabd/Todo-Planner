@@ -4,32 +4,15 @@ import {
   createPeriodicRule,
   updatePeriodicRule,
 } from "../../api/periodicRules";
+import {
+  GREGORIAN_MONTH_NAMES_EN,
+  JALALI_MONTH_NAMES,
+  PYTHON_WEEKDAYS_EN,
+  PYTHON_WEEKDAYS_FA,
+  fmtNum,
+  getTranslations,
+} from "../../utils/i18n";
 import Modal from "../common/Modal";
-
-const WEEKDAYS = [
-  { value: 0, label: "Monday" },
-  { value: 1, label: "Tuesday" },
-  { value: 2, label: "Wednesday" },
-  { value: 3, label: "Thursday" },
-  { value: 4, label: "Friday" },
-  { value: 5, label: "Saturday" },
-  { value: 6, label: "Sunday" },
-];
-
-const MONTHS = [
-  { value: 1, label: "January (1)" },
-  { value: 2, label: "February (2)" },
-  { value: 3, label: "March (3)" },
-  { value: 4, label: "April (4)" },
-  { value: 5, label: "May (5)" },
-  { value: 6, label: "June (6)" },
-  { value: 7, label: "July (7)" },
-  { value: 8, label: "August (8)" },
-  { value: 9, label: "September (9)" },
-  { value: 10, label: "October (10)" },
-  { value: 11, label: "November (11)" },
-  { value: 12, label: "December (12)" },
-];
 
 function normalizeCategoryIds(rawCategory) {
   if (!Array.isArray(rawCategory)) return [];
@@ -70,7 +53,14 @@ export default function PeriodicRuleFormModal({
   plans = [],
   onClose,
   onSaved,
+  lang = "fa",
 }) {
+  const t = getTranslations(lang);
+  const isRTL = lang === "fa";
+
+  const weekdaysList = isRTL ? PYTHON_WEEKDAYS_FA : PYTHON_WEEKDAYS_EN;
+  const monthsList = isRTL ? JALALI_MONTH_NAMES : GREGORIAN_MONTH_NAMES_EN;
+
   const editing = Boolean(initialRule?.id);
   const info =
     initialRule?.task_info && typeof initialRule.task_info === "object"
@@ -84,7 +74,7 @@ export default function PeriodicRuleFormModal({
     plan: info.plan || "",
     frequency: initialRule?.frequency || "daily",
     time_of_day: (initialRule?.time_of_day || "09:00:00").slice(0, 5),
-    weekday: initialRule?.weekday ?? 0,
+    weekday: initialRule?.weekday ?? (isRTL ? 5 : 0),
     day_of_month: initialRule?.day_of_month ?? 1,
     month: initialRule?.month ?? 1,
     durationMinutes: parseMinutesFromDuration(initialRule?.duration),
@@ -115,12 +105,18 @@ export default function PeriodicRuleFormModal({
 
     const cleanTitle = form.title.trim();
     if (!cleanTitle) {
-      setError("Please enter a task title.");
+      setError(
+        isRTL ? "لطفاً عنوان کار را وارد کنید." : "Please enter a task title."
+      );
       return;
     }
 
     if (!form.time_of_day) {
-      setError("Please choose a time of day.");
+      setError(
+        isRTL
+          ? "لطفاً ساعت اجرا را مشخص کنید."
+          : "Please choose a time of day."
+      );
       return;
     }
 
@@ -129,7 +125,11 @@ export default function PeriodicRuleFormModal({
       (form.frequency === "monthly" || form.frequency === "yearly") &&
       (!Number.isFinite(dayNum) || dayNum < 1 || dayNum > 31)
     ) {
-      setError("Day of month must be between 1 and 31.");
+      setError(
+        isRTL
+          ? "روز ماه باید عددی بین ۱ تا ۳۱ باشد."
+          : "Day of month must be between 1 and 31."
+      );
       return;
     }
 
@@ -166,7 +166,12 @@ export default function PeriodicRuleFormModal({
       }
       onSaved();
     } catch (err) {
-      setError(err?.message || "Could not save periodic rule.");
+      setError(
+        err?.message ||
+          (isRTL
+            ? "ذخیره قانون دوره‌ای انجام نشد."
+            : "Could not save periodic rule.")
+      );
     } finally {
       setBusy(false);
     }
@@ -174,17 +179,13 @@ export default function PeriodicRuleFormModal({
 
   return (
     <Modal
-      title={editing ? "Edit periodic rule" : "New periodic rule"}
-      subtitle={
-        editing
-          ? "Changes apply to future occurrences; existing tasks remain independent."
-          : "Configure recurrence schedule and base task info."
-      }
+      title={editing ? t.editPeriodicRule : t.newPeriodicRule}
+      subtitle={editing ? t.editPeriodicSub : t.newPeriodicSub}
       onClose={onClose}
     >
       <form className="grid gap-4" onSubmit={handleSubmit}>
         <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-          Task title
+          {t.taskTitle}
           <input
             autoFocus
             type="text"
@@ -192,21 +193,25 @@ export default function PeriodicRuleFormModal({
             maxLength={255}
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
-            placeholder="e.g. Daily standup notes"
+            placeholder={
+              isRTL
+                ? "مثلاً: یادداشت‌های جلسه روزانه"
+                : "e.g. Daily standup notes"
+            }
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
           />
         </label>
 
         <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
           <span>
-            Description{" "}
-            <span className="font-normal text-slate-400">Optional</span>
+            {t.description}{" "}
+            <span className="font-normal text-slate-400">({t.optional})</span>
           </span>
           <textarea
             rows="2"
             value={form.description}
             onChange={(e) => set("description", e.target.value)}
-            placeholder="Details for generated tasks..."
+            placeholder={t.taskDescPlaceholder}
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
           />
         </label>
@@ -214,8 +219,8 @@ export default function PeriodicRuleFormModal({
         <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
           <div className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              Categories{" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.categories}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
             {categories.length > 0 ? (
               <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] p-2">
@@ -243,25 +248,25 @@ export default function PeriodicRuleFormModal({
               </div>
             ) : (
               <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-[11px] font-normal text-slate-400">
-                No categories available
+                {t.noCategoriesAvail}
               </div>
             )}
           </div>
 
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              Linked plan{" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.linkedPlan}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
             <select
               value={form.plan}
               onChange={(e) => set("plan", e.target.value)}
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
             >
-              <option value="">None</option>
+              <option value="">{t.none}</option>
               {plans.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.title} ({p.plan_type})
+                  {p.title}
                 </option>
               ))}
             </select>
@@ -270,23 +275,24 @@ export default function PeriodicRuleFormModal({
 
         <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            Frequency
+            {t.frequency}
             <select
               value={form.frequency}
               onChange={(e) => set("frequency", e.target.value)}
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
             >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
+              <option value="daily">{t.daily}</option>
+              <option value="weekly">{t.weekly}</option>
+              <option value="monthly">{t.monthly}</option>
+              <option value="yearly">{t.yearlyFreq}</option>
             </select>
           </label>
 
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            Time of day
+            {t.timeOfDay}
             <input
               type="time"
+              dir="ltr"
               required
               value={form.time_of_day}
               onChange={(e) => set("time_of_day", e.target.value)}
@@ -297,15 +303,15 @@ export default function PeriodicRuleFormModal({
 
         {form.frequency === "weekly" && (
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            Weekday
+            {t.weekday}
             <select
               value={form.weekday}
               onChange={(e) => set("weekday", Number(e.target.value))}
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
             >
-              {WEEKDAYS.map((d) => (
-                <option key={d.value} value={d.value}>
-                  {d.label}
+              {weekdaysList.map((w) => (
+                <option key={w.value} value={w.value}>
+                  {w.label}
                 </option>
               ))}
             </select>
@@ -314,7 +320,7 @@ export default function PeriodicRuleFormModal({
 
         {form.frequency === "monthly" && (
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            Day of month (1–31)
+            {t.dayOfMonth}
             <input
               type="number"
               min="1"
@@ -330,22 +336,22 @@ export default function PeriodicRuleFormModal({
         {form.frequency === "yearly" && (
           <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
             <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-              Month
+              {t.month}
               <select
                 value={form.month}
                 onChange={(e) => set("month", Number(e.target.value))}
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
               >
-                {MONTHS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
+                {monthsList.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {fmtNum(i + 1, lang)} — {m}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-              Day of month (1–31)
+              {t.dayOfMonth}
               <input
                 type="number"
                 min="1"
@@ -359,30 +365,31 @@ export default function PeriodicRuleFormModal({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1 items-end">
+        <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              Duration (minutes){" "}
-              <span className="font-normal text-slate-400">Optional</span>
+              {t.durationMinutes}{" "}
+              <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
             <input
               type="number"
               min="1"
+              step="1"
               value={form.durationMinutes}
               onChange={(e) => set("durationMinutes", e.target.value)}
-              placeholder="e.g. 30"
+              placeholder={isRTL ? "مثلاً: ۳۰" : "e.g. 30"}
               className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
             />
           </label>
 
-          <label className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+          <label className="flex items-center gap-2.5 self-end rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={form.is_active}
               onChange={(e) => set("is_active", e.target.checked)}
-              className="h-4 w-4 rounded accent-indigo-600"
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
-            <span>Rule is active</span>
+            <span>{t.ruleIsActive}</span>
           </label>
         </div>
 
@@ -399,17 +406,17 @@ export default function PeriodicRuleFormModal({
             onClick={onClose}
             className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
           >
-            Cancel
+            {t.cancel}
           </button>
           <button
             disabled={busy}
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 disabled:opacity-60 transition"
           >
             {busy ? (
-              "Saving…"
+              t.saving
             ) : (
               <>
-                <Check size={16} /> {editing ? "Save changes" : "Create rule"}
+                <Check size={16} /> {editing ? t.saveChanges : t.createRule}
               </>
             )}
           </button>

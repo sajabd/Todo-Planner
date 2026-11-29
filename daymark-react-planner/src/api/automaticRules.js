@@ -2,10 +2,12 @@ import { apiRequest } from "./client";
 
 const BASE = "tasks/automatic-rules/";
 
-export async function listAutomaticRules() {
+export async function getAutomaticRules() {
   const data = await apiRequest(BASE);
   return Array.isArray(data) ? data : data?.results || [];
 }
+
+export const listAutomaticRules = getAutomaticRules;
 
 export async function createAutomaticRule(payload) {
   return apiRequest(BASE, {

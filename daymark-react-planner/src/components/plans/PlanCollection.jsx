@@ -1,5 +1,6 @@
 import React from "react";
 import { ClipboardList } from "lucide-react";
+import { getTranslations } from "../../utils/i18n";
 import {
   EmptyState,
   ErrorState,
@@ -17,16 +18,20 @@ export default function PlanCollection({
   onDelete,
   onToggle,
   onAttachments,
-  emptyTitle = "Nothing planned here yet",
-  emptyText = "Add a plan to turn an intention into a next step.",
+  emptyTitle,
+  emptyText,
+  lang = "fa",
 }) {
-  if (loading) return <LoadingState text="Gathering your plans…" />;
+  const t = getTranslations(lang);
+
+  if (loading) return <LoadingState text={t.gatheringPlans} lang={lang} />;
   if (error) {
     return (
       <ErrorState
-        title="We couldn't load these plans"
+        title={t.loadPlansError}
         error={error}
         onRetry={onRetry}
+        lang={lang}
       />
     );
   }
@@ -34,10 +39,11 @@ export default function PlanCollection({
     return (
       <EmptyState
         icon={ClipboardList}
-        title={emptyTitle}
-        text={emptyText}
-        actionLabel="Add a plan"
+        title={emptyTitle || t.nothingPlannedTitle}
+        text={emptyText || t.nothingPlannedText}
+        actionLabel={t.addPlan}
         onAction={onAdd}
+        lang={lang}
       />
     );
   }
@@ -52,6 +58,7 @@ export default function PlanCollection({
           onDelete={onDelete}
           onToggle={onToggle}
           onAttachments={onAttachments}
+          lang={lang}
         />
       ))}
     </div>
