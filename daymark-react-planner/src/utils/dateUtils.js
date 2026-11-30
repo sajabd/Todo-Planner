@@ -27,7 +27,8 @@ export function jalaliDateString(date) {
 
 export function parseDate(value) {
   if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (value instanceof Date)
+    return Number.isNaN(value.getTime()) ? null : value;
   const clean = String(value).slice(0, 10);
   const date = new Date(`${clean}T12:00:00`);
   return Number.isNaN(date.getTime()) ? null : date;
@@ -46,7 +47,11 @@ export function startOfWeek(date, lang = "fa") {
   return d;
 }
 
-export function fmtDate(value, options = { month: "short", day: "numeric" }, lang = "fa") {
+export function fmtDate(
+  value,
+  options = { month: "short", day: "numeric" },
+  lang = "fa",
+) {
   const d = parseDate(value);
   if (!d) return lang === "fa" ? "تاریخ نامشخص" : "Date not set";
 
@@ -141,7 +146,7 @@ export function toLocalDateTimeInput(isoString) {
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
+    d.getHours(),
   )}:${pad(d.getMinutes())}`;
 }
 
@@ -221,7 +226,9 @@ export function getPlanCalendarYearMonth(plan, lang = "fa") {
     };
   }
   return {
-    year: Number(plan.year) || (lang === "fa" ? dateToJalali(today).jy : today.getFullYear()),
+    year:
+      Number(plan.year) ||
+      (lang === "fa" ? dateToJalali(today).jy : today.getFullYear()),
     month: Number(plan.month) || 1,
   };
 }
@@ -303,6 +310,21 @@ export function getJalaliDayNumber(dateObj) {
   return gregorianToJalali(
     dateObj.getFullYear(),
     dateObj.getMonth() + 1,
-    dateObj.getDate()
+    dateObj.getDate(),
   ).jd;
+}
+
+export function isTaskOverdue(task) {
+  if (!task || task.status === "completed" || !task.end_time) return false;
+  const end = new Date(task.end_time);
+  if (Number.isNaN(end.getTime())) return false;
+  return end.getTime() < Date.now();
+}
+
+export function isPlanOverdue(plan) {
+  if (!plan || plan.status === "completed" || !plan.end_date) return false;
+  const clean = String(plan.end_date).slice(0, 10);
+  const endOfDay = new Date(`${clean}T23:59:59`);
+  if (Number.isNaN(endOfDay.getTime())) return false;
+  return endOfDay.getTime() < Date.now();
 }

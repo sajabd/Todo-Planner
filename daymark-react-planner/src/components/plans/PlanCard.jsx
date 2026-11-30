@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  AlertTriangle,
   CalendarDays,
   CheckCircle2,
   Circle,
@@ -9,7 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { priorityMeta } from "../../utils/constants";
-import { formatRange } from "../../utils/dateUtils";
+import { formatRange, isPlanOverdue } from "../../utils/dateUtils";
 import { fmtNum, getTranslations } from "../../utils/i18n";
 
 export default function PlanCard({
@@ -24,21 +25,24 @@ export default function PlanCard({
   const meta = priorityMeta[plan.priority] || priorityMeta.low;
   const isCompleted = plan.status === "completed";
   const t = getTranslations(lang);
+  const overdue = isPlanOverdue(plan);
   const isRTL = lang === "fa";
 
   const priorityText = isRTL
     ? plan.priority === "high"
       ? t.high
       : plan.priority === "medium"
-      ? t.medium
-      : t.low
+        ? t.medium
+        : t.low
     : plan.priority;
 
   return (
     <article
-      className={`flex items-start gap-3 rounded-xl border border-transparent p-3.5 transition hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 ${
-        meta.cardClass
-      } ${isCompleted ? "opacity-75" : ""}`}
+      className={`flex items-start gap-3 rounded-xl border p-3.5 transition hover:-translate-y-0.5 ${
+        overdue
+          ? "border-dashed border-amber-400/80 dark:border-amber-500/50 border-s-4 border-s-amber-500"
+          : "border-transparent hover:border-slate-300 dark:hover:border-slate-700"
+      } ${meta.cardClass} ${isCompleted ? "opacity-75" : ""}`}
     >
       <button
         type="button"
@@ -68,6 +72,12 @@ export default function PlanCard({
           >
             {priorityText}
           </span>
+          {overdue && (
+            <span className="inline-flex items-center gap-1 rounded border border-amber-300 dark:border-amber-700/70 bg-amber-100/90 dark:bg-amber-950/80 px-2 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-300">
+              <AlertTriangle size={11} />
+              {isRTL ? "عقب‌افتاده" : "Overdue"}
+            </span>
+          )}
         </div>
 
         {plan.description && (
@@ -77,7 +87,13 @@ export default function PlanCard({
         )}
 
         <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[10px] text-slate-500 dark:text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
+          <span
+            className={`inline-flex items-center gap-1.5 ${
+              overdue
+                ? "font-bold text-amber-700 dark:text-amber-400"
+                : "text-slate-500 dark:text-slate-400"
+            }`}
+          >
             <CalendarDays size={13} />
             {formatRange(plan.start_date, plan.end_date, lang)}
           </span>
