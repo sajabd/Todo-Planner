@@ -167,7 +167,7 @@ export default function PlanFormModal({
           />
         </label>
 
-        {!editing && form.plan_type === "yearly" && (
+        {form.plan_type === "yearly" && (
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             {t.year}
             <input
@@ -192,7 +192,7 @@ export default function PlanFormModal({
           </label>
         )}
 
-        {!editing && form.plan_type === "monthly" && (
+        {form.plan_type === "monthly" && (
           <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
             <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
               {t.year}
@@ -266,31 +266,6 @@ export default function PlanFormModal({
               }}
             />
           </label>
-        )}
-
-        {editing && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-              {t.startDate}
-              <LocalizedDateInput
-                lang={lang}
-                value={form.start_date || ""}
-                onChange={(val) =>
-                  set("start_date", toGregorianIsoIfJalali(val, lang))
-                }
-              />
-            </label>
-            <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-              {t.endDate}
-              <LocalizedDateInput
-                lang={lang}
-                value={form.end_date || ""}
-                onChange={(val) =>
-                  set("end_date", toGregorianIsoIfJalali(val, lang))
-                }
-              />
-            </label>
-          </div>
         )}
 
         <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
