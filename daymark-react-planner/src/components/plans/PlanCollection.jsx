@@ -18,6 +18,7 @@ export default function PlanCollection({
   onDelete,
   onToggle,
   onAttachments,
+  onOpen,
   emptyTitle,
   emptyText,
   lang = "fa",
@@ -58,6 +59,7 @@ export default function PlanCollection({
           onDelete={onDelete}
           onToggle={onToggle}
           onAttachments={onAttachments}
+          onOpen={onOpen}
           lang={lang}
         />
       ))}

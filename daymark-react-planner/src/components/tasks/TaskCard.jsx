@@ -15,6 +15,7 @@ import {
 import {
   fmtDateTime,
   formatDateTimeRange,
+  formatDurationLabel,
   isTaskOverdue,
 } from "../../utils/dateUtils";
 import { getTranslations } from "../../utils/i18n";
@@ -161,6 +162,13 @@ export default function TaskCard({
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <Check size={13} />
                 {t.doneAt} {fmtDateTime(task.completed_at, lang)}
+              </span>
+            )}
+            {isCompleted && task.actual_duration && (
+              <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
+                <Clock3 size={13} />
+                {t.actualDuration}:{" "}
+                {formatDurationLabel(task.actual_duration, lang)}
               </span>
             )}
           </div>

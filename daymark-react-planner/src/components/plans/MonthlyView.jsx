@@ -181,6 +181,7 @@ export default function MonthlyView({
             onDelete={actions.remove}
             onToggle={actions.toggle}
             onAttachments={actions.attachments}
+            onOpen={actions.open}
             emptyTitle={t.noPlansMonth(monthsList[selectedMonth - 1])}
             lang={lang}
           />

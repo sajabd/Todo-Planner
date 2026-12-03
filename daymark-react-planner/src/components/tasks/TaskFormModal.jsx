@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { AlertCircle, Check } from "lucide-react";
 import { createTask, updateTask } from "../../api";
-import { toLocalDateTimeInput } from "../../utils/dateUtils";
+import {
+  formatMinutesAsDuration,
+  parseDurationMinutes,
+  toLocalDateTimeInput,
+} from "../../utils/dateUtils";
 import { getTranslations } from "../../utils/i18n";
 import { LocalizedDateTimeInput } from "../common/JalaliDatePicker";
 import Modal from "../common/Modal";
@@ -42,6 +46,9 @@ export default function TaskFormModal({
         status: initialTask.status || "planned",
         start_time: formatInputDateTime(initialTask.start_time),
         end_time: formatInputDateTime(initialTask.end_time),
+        actual_duration_minutes: parseDurationMinutes(
+          initialTask.actual_duration,
+        ),
       };
     }
     return {
@@ -52,6 +59,7 @@ export default function TaskFormModal({
       status: "planned",
       start_time: "",
       end_time: "",
+      actual_duration_minutes: "",
     };
   });
 
@@ -93,6 +101,10 @@ export default function TaskFormModal({
         end_time: form.end_time ? new Date(form.end_time).toISOString() : null,
       };
       if (editing) {
+        body.actual_duration =
+          form.status === "completed"
+            ? formatMinutesAsDuration(form.actual_duration_minutes)
+            : null;
         await updateTask(initialTask.id, body);
       } else {
         await createTask(body);
@@ -228,17 +240,45 @@ export default function TaskFormModal({
         </div>
 
         {editing && (
-          <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            {t.status}
-            <select
-              value={form.status}
-              onChange={(e) => set("status", e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
-            >
-              <option value="planned">{t.planned}</option>
-              <option value="completed">{t.completed}</option>
-            </select>
-          </label>
+          <>
+            <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              {t.status}
+              <select
+                value={form.status}
+                onChange={(e) => set("status", e.target.value)}
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
+              >
+                <option value="planned">{t.planned}</option>
+                <option value="completed">{t.completed}</option>
+              </select>
+            </label>
+
+            {form.status === "completed" && (
+              <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <span>
+                  {t.actualDurationMinutes}{" "}
+                  <span className="font-normal text-slate-400">
+                    ({t.optional})
+                  </span>
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  value={form.actual_duration_minutes}
+                  onChange={(e) =>
+                    set("actual_duration_minutes", e.target.value)
+                  }
+                  placeholder={t.actualDurationPlaceholder}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
+                />
+                <span className="text-[10px] font-normal text-slate-400">
+                  {t.actualDurationHint}
+                </span>
+              </label>
+            )}
+          </>
         )}
 
         {error && (

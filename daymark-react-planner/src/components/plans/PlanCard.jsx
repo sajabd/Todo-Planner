@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Circle,
+  ListChecks,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -15,6 +16,7 @@ import { fmtNum, getTranslations } from "../../utils/i18n";
 
 export default function PlanCard({
   plan,
+  onOpen,
   onToggle,
   onEdit,
   onDelete,
@@ -38,7 +40,18 @@ export default function PlanCard({
 
   return (
     <article
-      className={`flex items-start gap-3 rounded-xl border p-3.5 transition hover:-translate-y-0.5 ${
+      role="button"
+      tabIndex={0}
+      title={t.viewPlanTasks}
+      onClick={() => onOpen?.(plan)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen?.(plan);
+        }
+      }}
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
         overdue
           ? "border-dashed border-amber-400/80 dark:border-amber-500/50 border-s-4 border-s-amber-500"
           : "border-transparent hover:border-slate-300 dark:hover:border-slate-700"
@@ -47,7 +60,10 @@ export default function PlanCard({
       <button
         type="button"
         title={isCompleted ? t.planned : t.completed}
-        onClick={() => onToggle(plan)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle(plan);
+        }}
         aria-label="Toggle plan status"
         className={`mt-0.5 shrink-0 ${
           isCompleted ? "text-emerald-500" : meta.iconColor
@@ -103,10 +119,18 @@ export default function PlanCard({
               {fmtNum(plan.attachments.length, lang)}
             </span>
           )}
+          <span className="inline-flex items-center gap-1.5 font-bold text-indigo-600 dark:text-indigo-400">
+            <ListChecks size={13} />
+            {t.viewPlanTasks}
+          </span>
         </div>
       </div>
 
-      <div className="ms-1 flex items-center gap-0.5 text-slate-400 max-md:flex-col">
+      <div
+        className="ms-1 flex items-center gap-0.5 text-slate-400 max-md:flex-col"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           title={t.editPlanAction}

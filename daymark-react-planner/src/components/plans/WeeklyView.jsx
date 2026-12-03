@@ -435,6 +435,7 @@ export default function WeeklyView({
             onDelete={actions.remove}
             onToggle={actions.toggle}
             onAttachments={actions.attachments}
+            onOpen={actions.open}
             emptyTitle={t.clearWeekTitle}
             emptyText={t.clearWeekText}
             lang={lang}

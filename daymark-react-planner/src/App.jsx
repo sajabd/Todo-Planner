@@ -27,6 +27,7 @@ import AppShell from "./components/layout/AppShell";
 import AttachmentsModal from "./components/plans/AttachmentsModal";
 import MonthlyView from "./components/plans/MonthlyView";
 import PlanFormModal from "./components/plans/PlanFormModal";
+import PlanTasksModal from "./components/plans/PlanTasksModal";
 import WeeklyView from "./components/plans/WeeklyView";
 import YearlyView from "./components/plans/YearlyView";
 import CategoriesModal from "./components/tasks/CategoriesModal";
@@ -175,10 +176,13 @@ export default function App() {
     remove: (plan) => removePlan(plan, refresh),
     toggle: (plan) => togglePlanStatus(plan, refresh),
     attachments: (plan) => setModal({ type: "attachments", plan }),
+    open: (plan) => setModal({ type: "plan-tasks", plan }),
   };
 
   const taskActions = {
     add: () => setModal({ type: "task", task: null }),
+    addForPlan: (plan) =>
+      setModal({ type: "task", task: { task_info: { plan: plan.id } } }),
     addForDay: (dayDate) => {
       const d = new Date(dayDate);
       const pad = (n) => String(n).padStart(2, "0");
@@ -350,6 +354,24 @@ export default function App() {
           plan={modal.plan}
           onClose={() => setModal(null)}
           onChanged={refresh}
+          lang={lang}
+        />
+      )}
+
+      {modal?.type === "plan-tasks" && (
+        <PlanTasksModal
+          key={modal.plan.id}
+          plan={modal.plan}
+          tasks={tasks}
+          categories={categories}
+          plans={plans}
+          onClose={() => setModal(null)}
+          onToggleTask={taskActions.toggle}
+          onEditTask={taskActions.edit}
+          onDeleteTask={taskActions.remove}
+          onAddTask={taskActions.addForPlan}
+          onRefreshTasks={refresh}
+          onNotice={setNotice}
           lang={lang}
         />
       )}

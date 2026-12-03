@@ -140,6 +140,88 @@ export function formatDateTimeRange(start, end, lang = "fa") {
   return `${fmtDateTime(start, lang)} – ${fmtDateTime(end, lang)}`;
 }
 
+// Parse a backend duration value into whole minutes. Accepts Django-style
+// values ("02:30:00" or "1 02:30:00") as well as ISO 8601 ("PT2H30M").
+export function parseDurationMinutes(duration) {
+  if (duration === null || duration === undefined || duration === "") return "";
+  if (typeof duration === "number") {
+    return String(Math.max(0, Math.round(duration / 60)));
+  }
+
+  const text = String(duration).trim();
+  if (!text) return "";
+
+  const iso = text.match(
+    /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i,
+  );
+  if (iso) {
+    const days = Number(iso[1] || 0);
+    const hours = Number(iso[2] || 0);
+    const minutes = Number(iso[3] || 0);
+    const seconds = Number(iso[4] || 0);
+    return String(
+      Math.round(days * 1440 + hours * 60 + minutes + seconds / 60),
+    );
+  }
+
+  const match = text.match(
+    /^(?:(\d+)\s+)?(\d+):(\d+)(?::(\d+(?:\.\d+)?))?$/,
+  );
+  if (!match) return "";
+  const days = Number(match[1] || 0);
+  const hours = Number(match[2] || 0);
+  const minutes = Number(match[3] || 0);
+  const seconds = Number(match[4] || 0);
+  return String(Math.round(days * 1440 + hours * 60 + minutes + seconds / 60));
+}
+
+// Convert a minute count into the duration format expected by the backend.
+export function formatMinutesAsDuration(minutesInput) {
+  if (
+    minutesInput === "" ||
+    minutesInput === null ||
+    minutesInput === undefined
+  ) {
+    return null;
+  }
+  const mins = Number(minutesInput);
+  if (!Number.isFinite(mins) || mins < 0) return null;
+
+  const totalSeconds = Math.round(mins * 60);
+  const days = Math.floor(totalSeconds / 86400);
+  const rem = totalSeconds % 86400;
+  const hours = Math.floor(rem / 3600);
+  const minutes = Math.floor((rem % 3600) / 60);
+  const seconds = rem % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  const hms = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  return days > 0 ? `${days} ${hms}` : hms;
+}
+
+// Human-friendly duration label, e.g. "1h 30m" or "۱ ساعت و ۳۰ دقیقه".
+export function formatDurationLabel(value, lang = "fa") {
+  const mins = Number(parseDurationMinutes(value));
+  if (!Number.isFinite(mins) || mins <= 0) return "";
+
+  const hours = Math.floor(mins / 60);
+  const minutes = mins % 60;
+
+  if (lang === "fa") {
+    if (hours && minutes) {
+      return `${toPersianDigits(hours)} ساعت و ${toPersianDigits(
+        minutes,
+      )} دقیقه`;
+    }
+    if (hours) return `${toPersianDigits(hours)} ساعت`;
+    return `${toPersianDigits(minutes)} دقیقه`;
+  }
+
+  if (hours && minutes) return `${hours}h ${minutes}m`;
+  if (hours) return `${hours}h`;
+  return `${minutes}m`;
+}
+
 export function toLocalDateTimeInput(isoString) {
   if (!isoString) return "";
   const d = new Date(isoString);

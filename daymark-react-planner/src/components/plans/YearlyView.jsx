@@ -123,6 +123,7 @@ export default function YearlyView({
                     onDelete={actions.remove}
                     onToggle={actions.toggle}
                     onAttachments={actions.attachments}
+                    onOpen={actions.open}
                     emptyTitle={t.blankYearTitle(yearLabel)}
                     emptyText={t.blankYearText}
                     lang={lang}
