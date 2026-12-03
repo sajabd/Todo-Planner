@@ -10,6 +10,7 @@ import {
   Pencil,
   Repeat,
   Square,
+  Timer,
   Trash2,
 } from "lucide-react";
 import {
@@ -20,6 +21,7 @@ import {
 } from "../../utils/dateUtils";
 import { getTranslations } from "../../utils/i18n";
 import { normalizePlanIds } from "../common/PlanSearchSelect";
+import { useFocusActions } from "./FocusModeProvider";
 
 export default function TaskCard({
   task,
@@ -35,6 +37,7 @@ export default function TaskCard({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const t = getTranslations(lang);
+  const { openForTask } = useFocusActions();
   const overdue = isTaskOverdue(task);
   const isRTL = lang === "fa";
 
@@ -183,6 +186,16 @@ export default function TaskCard({
       <div className="ms-1 flex items-center gap-0.5 text-slate-400">
         <button
           type="button"
+          title={t.focusMode}
+          aria-label={t.focusMode}
+          onClick={() => openForTask(task)}
+          className="inline-grid h-8 w-8 place-items-center rounded-lg hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300 transition"
+        >
+          <Timer size={15} />
+        </button>
+
+        <button
+          type="button"
           title={t.editTaskAction}
           onClick={() => onEdit(task)}
           className="inline-grid h-8 w-8 place-items-center rounded-lg hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white transition"
@@ -222,6 +235,16 @@ export default function TaskCard({
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-[11px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   <Pencil size={14} /> {t.editTaskAction}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openForTask(task);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-[11px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Timer size={14} /> {t.focusMode}
                 </button>
                 <button
                   type="button"

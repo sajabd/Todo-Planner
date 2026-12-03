@@ -32,6 +32,7 @@ import PlanTasksModal from "./components/plans/PlanTasksModal";
 import WeeklyView from "./components/plans/WeeklyView";
 import YearlyView from "./components/plans/YearlyView";
 import CategoriesModal from "./components/tasks/CategoriesModal";
+import FocusModeProvider from "./components/tasks/FocusModeProvider";
 import TaskFormModal from "./components/tasks/TaskFormModal";
 import TasksView from "./components/tasks/TasksView";
 import AutomaticRulesView from "./components/automation/AutomaticRulesView";
@@ -241,7 +242,8 @@ export default function App() {
       onMarkNotificationRead={markNotificationRead}
       onMarkAllNotificationsRead={markAllNotificationsRead}
     >
-      <Toast message={notice} onClose={() => setNotice("")} lang={lang} />
+      <FocusModeProvider lang={lang}>
+        <Toast message={notice} onClose={() => setNotice("")} lang={lang} />
 
       {activeTab === "yearly" && (
         <YearlyView
@@ -411,6 +413,7 @@ export default function App() {
           lang={lang}
         />
       )}
+      </FocusModeProvider>
     </AppShell>
   );
 }

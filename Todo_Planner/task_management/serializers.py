@@ -2,7 +2,15 @@ from django.utils import timezone
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from .models import BasicTask, Task, Category, Notification, AutomaticRule, PeriodicRule
+from .models import (
+    BasicTask,
+    Task,
+    Category,
+    Notification,
+    AutomaticRule,
+    PeriodicRule,
+    FocusSession,
+)
 
 from .services.rule_validation import (
     validate_single_trigger_match,
@@ -14,6 +22,44 @@ class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
         fields = ["id", "title", "message", "is_read", "created_at"]
+
+
+class FocusSessionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FocusSession
+        fields = [
+            "id",
+            "total_periods",
+            "period_number",
+            "period_state",
+            "time",
+            "focus_minutes",
+            "break_minutes",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "updated_at"]
+
+    def validate(self, attrs):
+        instance = self.instance
+        total_periods = attrs.get(
+            "total_periods",
+            getattr(instance, "total_periods", 4),
+        )
+        period_number = attrs.get(
+            "period_number",
+            getattr(instance, "period_number", 1),
+        )
+
+        if total_periods < 1:
+            raise serializers.ValidationError(
+                {"total_periods": "There must be at least one period."}
+            )
+        if period_number < 1 or period_number > total_periods:
+            raise serializers.ValidationError(
+                {"period_number": "Period number must be within total periods."}
+            )
+
+        return attrs
 
 
 class CategorySerializer(serializers.ModelSerializer):

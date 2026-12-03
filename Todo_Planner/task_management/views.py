@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework import permissions, viewsets, status
 from rest_framework.permissions import IsAuthenticated
@@ -16,6 +17,7 @@ from .models import (
     Notification,
     AutomaticRule,
     PeriodicRule,
+    FocusSession,
 )
 
 from .serializers import (
@@ -24,6 +26,7 @@ from .serializers import (
     NotificationSerializer,
     AutomaticRuleSerializer,
     PeriodicRuleSerializer,
+    FocusSessionSerializer,
 )
 
 from .services.rule_validation import has_created_rule_cycle
@@ -54,6 +57,53 @@ class TaskViewSet(viewsets.ModelViewSet):
             .prefetch_related("task_info__category", "task_info__plan")
             .order_by("-start_time", "-created_at")
         )
+
+
+class TaskFocusView(APIView):
+    """Read, upsert or discard the saved focus session for one task."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _get_task(self, request, task_id):
+        return get_object_or_404(
+            Task.objects.select_related("task_info"),
+            pk=task_id,
+            task_info__user=request.user,
+        )
+
+    def get(self, request, task_id):
+        task = self._get_task(request, task_id)
+        session = FocusSession.objects.filter(task=task).first()
+        if not session:
+            return Response(None)
+        return Response(FocusSessionSerializer(session).data)
+
+    def put(self, request, task_id):
+        return self._upsert(request, task_id, partial=False)
+
+    def patch(self, request, task_id):
+        return self._upsert(request, task_id, partial=True)
+
+    def _upsert(self, request, task_id, partial):
+        task = self._get_task(request, task_id)
+        session = FocusSession.objects.filter(task=task).first()
+        created = session is None
+        serializer = FocusSessionSerializer(
+            session,
+            data=request.data,
+            partial=partial,
+        )
+        serializer.is_valid(raise_exception=True)
+        session = serializer.save(task=task)
+        return Response(
+            FocusSessionSerializer(session).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+    def delete(self, request, task_id):
+        task = self._get_task(request, task_id)
+        FocusSession.objects.filter(task=task).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NotificationListView(APIView):

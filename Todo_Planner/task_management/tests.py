@@ -9,7 +9,13 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from planner.models import Plan
-from task_management.models import BasicTask, Category, PeriodicRule, Task
+from task_management.models import (
+    BasicTask,
+    Category,
+    FocusSession,
+    PeriodicRule,
+    Task,
+)
 from task_management.services.periodic_service import (
     generate_due_periodic_tasks,
     get_next_occurrence,
@@ -315,3 +321,87 @@ class TaskPlanTests(APITestCase):
             set(update_response.data["task_info"]["plan"]),
             {self.plan_b.id},
         )
+
+
+class FocusSessionTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="focus_tester",
+            password="StrongPassword123!",
+        )
+        self.other_user = User.objects.create_user(
+            username="other_focus_tester",
+            password="StrongPassword123!",
+        )
+        self.client.force_authenticate(user=self.user)
+
+        task_info = BasicTask.objects.create(
+            user=self.user,
+            title="Deep work",
+        )
+        self.task = Task.objects.create(
+            task_info=task_info,
+            status=Task.Status.PLANNED,
+        )
+        self.url = f"/tasks/{self.task.id}/focus/"
+        self.payload = {
+            "total_periods": 4,
+            "period_number": 1,
+            "period_state": "work",
+            "time": 1500,
+            "focus_minutes": 25,
+            "break_minutes": 5,
+        }
+
+    def test_get_returns_null_when_no_session_exists(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data)
+
+    def test_put_creates_then_updates_the_saved_session(self):
+        response = self.client.put(self.url, self.payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["period_state"], "work")
+        self.assertEqual(response.data["time"], 1500)
+
+        session = FocusSession.objects.get(task=self.task)
+        self.assertEqual(session.total_periods, 4)
+
+        update_payload = {
+            **self.payload,
+            "period_number": 2,
+            "period_state": "break",
+            "time": 240,
+        }
+        update_response = self.client.put(self.url, update_payload, format="json")
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(update_response.data["period_number"], 2)
+        self.assertEqual(update_response.data["period_state"], "break")
+
+        self.assertEqual(FocusSession.objects.filter(task=self.task).count(), 1)
+
+        get_response = self.client.get(self.url)
+        self.assertEqual(get_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(get_response.data["time"], 240)
+        self.assertEqual(get_response.data["period_state"], "break")
+
+    def test_period_number_must_be_within_total_periods(self):
+        invalid = {**self.payload, "period_number": 5}
+        response = self.client.put(self.url, invalid, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("period_number", response.data)
+
+    def test_delete_removes_the_saved_session(self):
+        self.client.put(self.url, self.payload, format="json")
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(FocusSession.objects.filter(task=self.task).exists())
+        self.assertIsNone(self.client.get(self.url).data)
+
+    def test_cannot_access_another_users_task_focus(self):
+        self.client.force_authenticate(user=self.other_user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+        put_response = self.client.put(self.url, self.payload, format="json")
+        self.assertEqual(put_response.status_code, status.HTTP_404_NOT_FOUND)

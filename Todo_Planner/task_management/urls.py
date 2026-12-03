@@ -5,6 +5,7 @@ from .views import (
     PeriodicRuleViewSet,
     CategoryViewSet,
     TaskViewSet,
+    TaskFocusView,
     NotificationListView,
     NotificationMarkAllReadView,
     NotificationMarkReadView,
@@ -17,6 +18,7 @@ router.register(r"periodic-rules", PeriodicRuleViewSet, basename="periodic-rule"
 router.register(r"", TaskViewSet, basename="task")
 
 urlpatterns = [
+    path("<int:task_id>/focus/", TaskFocusView.as_view()),
     path("notifications/", NotificationListView.as_view()),
     path("notifications/<int:pk>/read/", NotificationMarkReadView.as_view()),
     path("notifications/read-all/", NotificationMarkAllReadView.as_view()),

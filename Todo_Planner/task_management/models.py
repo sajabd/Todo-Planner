@@ -85,6 +85,57 @@ class Task(models.Model):
         return self.task_info.title if self.task_info else f"Task {self.pk}"
 
 
+class FocusSession(models.Model):
+    class PeriodState(models.TextChoices):
+        WORK = "work", "Work"
+        BREAK = "break", "Break"
+
+    task = models.OneToOneField(
+        Task,
+        on_delete=models.CASCADE,
+        related_name="focus_session",
+    )
+
+    total_periods = models.PositiveSmallIntegerField(default=4)
+    period_number = models.PositiveSmallIntegerField(default=1)
+    period_state = models.CharField(
+        max_length=5,
+        choices=PeriodState.choices,
+        default=PeriodState.WORK,
+    )
+
+    # Remaining seconds in the current period, so a session can resume exactly.
+    time = models.PositiveIntegerField(default=0)
+
+    # Period lengths are stored with the session so it can resume independently
+    # of the current form defaults or another device's local settings.
+    focus_minutes = models.PositiveSmallIntegerField(default=25)
+    break_minutes = models.PositiveSmallIntegerField(default=5)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(total_periods__gte=1),
+                name="focus_total_periods_gte_1",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(period_number__gte=1)
+                    & Q(period_number__lte=F("total_periods"))
+                ),
+                name="focus_period_number_within_total",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Focus for task {self.task_id} "
+            f"({self.period_state} {self.period_number}/{self.total_periods})"
+        )
+
+
 class PeriodicRule(models.Model):
     class Frequency(models.TextChoices):
         DAILY = "daily", "Daily"
