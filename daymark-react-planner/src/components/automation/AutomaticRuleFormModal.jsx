@@ -6,6 +6,9 @@ import {
 } from "../../api/automaticRules";
 import { getTranslations } from "../../utils/i18n";
 import Modal from "../common/Modal";
+import PlanSearchSelect, {
+  normalizePlanIds,
+} from "../common/PlanSearchSelect";
 
 function normalizeCategoryIds(rawCategory) {
   if (!Array.isArray(rawCategory)) return [];
@@ -63,7 +66,7 @@ export default function AutomaticRuleFormModal({
     title: info.title || "",
     description: info.description || "",
     category: normalizeCategoryIds(info.category),
-    plan: info.plan || "",
+    plan: normalizePlanIds(info.plan),
     trigger_event: initialRule?.trigger_event || "completed",
     matchType: initialMatchType,
     matchTitle: initialRule?.title || "",
@@ -134,7 +137,7 @@ export default function AutomaticRuleFormModal({
           title: cleanTaskTitle,
           description: form.description || "",
           category: form.category.map((id) => Number(id)),
-          plan: form.plan ? Number(form.plan) : null,
+          plan: form.plan.map((id) => Number(id)),
         },
         trigger_event: form.trigger_event,
         match_title: form.matchType === "title" ? form.matchTitle.trim() : null,
@@ -237,24 +240,18 @@ export default function AutomaticRuleFormModal({
             )}
           </div>
 
-          <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+          <div className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
             <span>
-              {t.linkedPlan}{" "}
+              {t.linkedPlans}{" "}
               <span className="font-normal text-slate-400">({t.optional})</span>
             </span>
-            <select
+            <PlanSearchSelect
+              plans={plans}
               value={form.plan}
-              onChange={(e) => set("plan", e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
-            >
-              <option value="">{t.none}</option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(value) => set("plan", value)}
+              lang={lang}
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 max-xs:grid-cols-1">

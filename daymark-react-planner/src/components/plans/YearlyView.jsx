@@ -14,6 +14,7 @@ export default function YearlyView({
   error,
   actions,
   onRetry,
+  onNotice,
   lang = "fa",
 }) {
   const t = getTranslations(lang);
@@ -124,6 +125,8 @@ export default function YearlyView({
                     onToggle={actions.toggle}
                     onAttachments={actions.attachments}
                     onOpen={actions.open}
+                    onNotice={onNotice}
+                    scopeKey={`yearly-${year}`}
                     emptyTitle={t.blankYearTitle(yearLabel)}
                     emptyText={t.blankYearText}
                     lang={lang}

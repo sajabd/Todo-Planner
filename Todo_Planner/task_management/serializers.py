@@ -2,7 +2,6 @@ from django.utils import timezone
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from planner.models import Plan
 from .models import BasicTask, Task, Category, Notification, AutomaticRule, PeriodicRule
 
 from .services.rule_validation import (
@@ -44,13 +43,20 @@ class BasicTaskSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
     def to_internal_value(self, data):
-        if isinstance(data, dict) and "category" in data:
+        if isinstance(data, dict):
             data = data.copy()
-            cat_val = data["category"]
-            if cat_val is None or cat_val == "":
-                data["category"] = []
-            elif not isinstance(cat_val, list):
-                data["category"] = [cat_val]
+            if "category" in data:
+                cat_val = data["category"]
+                if cat_val is None or cat_val == "":
+                    data["category"] = []
+                elif not isinstance(cat_val, list):
+                    data["category"] = [cat_val]
+            if "plan" in data:
+                plan_val = data["plan"]
+                if plan_val is None or plan_val == "":
+                    data["plan"] = []
+                elif not isinstance(plan_val, list):
+                    data["plan"] = [plan_val]
         return super().to_internal_value(data)
 
     def validate_category(self, categories):
@@ -63,13 +69,15 @@ class BasicTaskSerializer(serializers.ModelSerializer):
                     )
         return categories
 
-    def validate_plan(self, plan):
+    def validate_plan(self, plans):
         request = self.context.get("request")
-        if request and plan and plan.user != request.user:
-            raise serializers.ValidationError(
-                "You cannot use another user's plan."
-            )
-        return plan
+        if request and plans:
+            for plan in plans:
+                if plan.user != request.user:
+                    raise serializers.ValidationError(
+                        "You cannot use another user's plan."
+                    )
+        return plans
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -110,12 +118,15 @@ class TaskSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         task_info_data = validated_data.pop("task_info")
         categories = task_info_data.pop("category", [])
+        plans = task_info_data.pop("plan", [])
         request = self.context.get("request")
         user = request.user if request else None
 
         basic_task = BasicTask.objects.create(user=user, **task_info_data)
         if categories:
             basic_task.category.set(categories)
+        if plans:
+            basic_task.plan.set(plans)
 
         validated_data["task_info"] = basic_task
         validated_data["content_type"] = None
@@ -130,11 +141,14 @@ class TaskSerializer(serializers.ModelSerializer):
         task_info_data = validated_data.pop("task_info", None)
         if task_info_data and instance.task_info:
             categories = task_info_data.pop("category", None)
+            plans = task_info_data.pop("plan", None)
             for attr, value in task_info_data.items():
                 setattr(instance.task_info, attr, value)
             instance.task_info.save()
             if categories is not None:
                 instance.task_info.category.set(categories)
+            if plans is not None:
+                instance.task_info.plan.set(plans)
 
         if (
             validated_data.get("status") == Task.Status.COMPLETED
@@ -198,7 +212,7 @@ class AutomaticRuleSerializer(serializers.ModelSerializer):
                 "title": bt.title,
                 "description": bt.description,
                 "category": list(bt.category.values_list("id", flat=True)),
-                "plan": bt.plan_id,
+                "plan": list(bt.plan.values_list("id", flat=True)),
             }
         return super().to_internal_value(data)
 
@@ -231,12 +245,15 @@ class AutomaticRuleSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         task_info_data = dict(validated_data.pop("task_info"))
         categories = task_info_data.pop("category", [])
+        plans = task_info_data.pop("plan", [])
         request = self.context.get("request")
         user = request.user if request else None
 
         basic_task = BasicTask.objects.create(user=user, **task_info_data)
         if categories:
             basic_task.category.set(categories)
+        if plans:
+            basic_task.plan.set(plans)
 
         validated_data["task_info"] = basic_task
         return super().create(validated_data)
@@ -246,18 +263,23 @@ class AutomaticRuleSerializer(serializers.ModelSerializer):
         if task_info_data:
             info_dict = dict(task_info_data)
             categories = info_dict.pop("category", None)
+            plans = info_dict.pop("plan", None)
             if instance.task_info:
                 for attr, value in info_dict.items():
                     setattr(instance.task_info, attr, value)
                 instance.task_info.save()
                 if categories is not None:
                     instance.task_info.category.set(categories)
+                if plans is not None:
+                    instance.task_info.plan.set(plans)
             else:
                 request = self.context.get("request")
                 user = request.user if request else instance.task_info.user
                 basic_task = BasicTask.objects.create(user=user, **info_dict)
                 if categories is not None:
                     basic_task.category.set(categories)
+                if plans is not None:
+                    basic_task.plan.set(plans)
                 validated_data["task_info"] = basic_task
 
         return super().update(instance, validated_data)
@@ -323,12 +345,15 @@ class PeriodicRuleSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         task_info_data = dict(validated_data.pop("task_info"))
         categories = task_info_data.pop("category", [])
+        plans = task_info_data.pop("plan", [])
         request = self.context.get("request")
         user = request.user if request else None
 
         basic_task = BasicTask.objects.create(user=user, **task_info_data)
         if categories:
             basic_task.category.set(categories)
+        if plans:
+            basic_task.plan.set(plans)
 
         validated_data["task_info"] = basic_task
         return super().create(validated_data)
@@ -338,10 +363,13 @@ class PeriodicRuleSerializer(serializers.ModelSerializer):
         if task_info_data and instance.task_info:
             info_dict = dict(task_info_data)
             categories = info_dict.pop("category", None)
+            plans = info_dict.pop("plan", None)
             for attr, value in info_dict.items():
                 setattr(instance.task_info, attr, value)
             instance.task_info.save()
             if categories is not None:
                 instance.task_info.category.set(categories)
+            if plans is not None:
+                instance.task_info.plan.set(plans)
 
         return super().update(instance, validated_data)

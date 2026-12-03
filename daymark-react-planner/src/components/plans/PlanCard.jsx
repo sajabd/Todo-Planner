@@ -3,11 +3,13 @@ import {
   AlertTriangle,
   CalendarDays,
   CheckCircle2,
+  CheckSquare,
   Circle,
   ListChecks,
   MoreHorizontal,
   Paperclip,
   Pencil,
+  Square,
   Trash2,
 } from "lucide-react";
 import { priorityMeta } from "../../utils/constants";
@@ -16,6 +18,9 @@ import { fmtNum, getTranslations } from "../../utils/i18n";
 
 export default function PlanCard({
   plan,
+  selectable = false,
+  selected = false,
+  onSelectToggle,
   onOpen,
   onToggle,
   onEdit,
@@ -52,11 +57,32 @@ export default function PlanCard({
         }
       }}
       className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+        selected ? "ring-1 ring-indigo-500/30" : ""
+      } ${
         overdue
           ? "border-dashed border-amber-400/80 dark:border-amber-500/50 border-s-4 border-s-amber-500"
           : "border-transparent hover:border-slate-300 dark:hover:border-slate-700"
       } ${meta.cardClass} ${isCompleted ? "opacity-75" : ""}`}
     >
+      {selectable && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectToggle?.(plan.id);
+          }}
+          aria-label={selected ? "Deselect plan" : "Select plan"}
+          title={selected ? "Deselect plan" : "Select plan"}
+          className={`mt-0.5 shrink-0 rounded-md transition ${
+            selected
+              ? "text-indigo-600 dark:text-indigo-400"
+              : "text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+          }`}
+        >
+          {selected ? <CheckSquare size={19} /> : <Square size={19} />}
+        </button>
+      )}
+
       <button
         type="button"
         title={isCompleted ? t.planned : t.completed}

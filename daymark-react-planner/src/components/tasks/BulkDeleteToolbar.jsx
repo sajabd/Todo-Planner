@@ -4,6 +4,7 @@ import { fmtNum, getTranslations } from "../../utils/i18n";
 
 export default function BulkDeleteToolbar({
   selectedCount,
+  selectedCountText,
   allSelected,
   bulkDeleting,
   onToggleAll,
@@ -28,7 +29,7 @@ export default function BulkDeleteToolbar({
         </button>
 
         <span className="font-medium text-slate-600 dark:text-slate-300">
-          {t.selectedCount(fmtNum(selectedCount, lang))}
+          {selectedCountText || t.selectedCount(fmtNum(selectedCount, lang))}
         </span>
       </div>
 

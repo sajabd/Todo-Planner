@@ -23,10 +23,8 @@ class BasicTask(models.Model):
         related_name="tasks",
     )
 
-    plan = models.ForeignKey(
+    plan = models.ManyToManyField(
         Plan,
-        on_delete=models.SET_NULL,
-        null=True,
         blank=True,
         related_name="tasks",
     )

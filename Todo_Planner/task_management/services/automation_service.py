@@ -52,8 +52,8 @@ class AutomationService:
                 trigger_event=event,
                 task_info__user=owner,
             )
-            .select_related("task_info", "task_info__plan", "match_category")
-            .prefetch_related("task_info__category")
+            .select_related("task_info", "match_category")
+            .prefetch_related("task_info__category", "task_info__plan")
             .order_by("id")
         )
 
@@ -89,15 +89,15 @@ class AutomationService:
                 user_id=owner_id,
                 title=source_info.title,
                 description=source_info.description,
-                plan=source_info.plan,
             )
-
-            if not new_info.pk:
-                new_info.save()
 
             source_categories = list(source_info.category.all())
             if source_categories:
                 new_info.category.set(source_categories)
+
+            source_plans = list(source_info.plan.all())
+            if source_plans:
+                new_info.plan.set(source_plans)
 
             start_time = None
             end_time = None

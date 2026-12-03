@@ -19,6 +19,7 @@ import {
   isTaskOverdue,
 } from "../../utils/dateUtils";
 import { getTranslations } from "../../utils/i18n";
+import { normalizePlanIds } from "../common/PlanSearchSelect";
 
 export default function TaskCard({
   task,
@@ -47,7 +48,8 @@ export default function TaskCard({
     taskCategoryIds.includes(Number(c.id)),
   );
 
-  const plan = plans.find((p) => p.id === task.task_info?.plan);
+  const taskPlanIds = normalizePlanIds(task.task_info?.plan);
+  const taskPlans = plans.filter((p) => taskPlanIds.includes(Number(p.id)));
   const isCompleted = task.status === "completed";
   const timeRange = formatDateTimeRange(task.start_time, task.end_time, lang);
   const isPeriodic = Boolean(task.occurrence_date || task.periodic_rule);
@@ -124,11 +126,14 @@ export default function TaskCard({
             </span>
           ))}
 
-          {plan && (
-            <span className="inline-flex items-center rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-300">
+          {taskPlans.map((plan) => (
+            <span
+              key={plan.id}
+              className="inline-flex items-center rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-300"
+            >
               {plan.title}
             </span>
-          )}
+          ))}
 
           {overdue && (
             <span className="inline-flex items-center gap-1 rounded border border-amber-300 dark:border-amber-700/70 bg-amber-100/90 dark:bg-amber-950/80 px-2 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-300">

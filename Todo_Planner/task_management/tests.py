@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from planner.models import Plan
 from task_management.models import BasicTask, Category, PeriodicRule, Task
 from task_management.services.periodic_service import (
     generate_due_periodic_tasks,
@@ -250,3 +251,67 @@ class PeriodicTaskTests(APITestCase):
         # In non-leap year 2026, February has 28 days
         expected_feb_28 = timezone.make_aware(datetime(2026, 2, 28, 18, 0, 0), tz)
         self.assertEqual(next_occ, expected_feb_28)
+
+
+class TaskPlanTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="task_plan_tester",
+            password="StrongPassword123!",
+        )
+        self.client.force_authenticate(user=self.user)
+        self.list_url = "/tasks/"
+        self.plan_a = Plan.objects.create(
+            user=self.user,
+            title="Plan A",
+            plan_type=Plan.PlanType.YEARLY,
+        )
+        self.plan_b = Plan.objects.create(
+            user=self.user,
+            title="Plan B",
+            plan_type=Plan.PlanType.MONTHLY,
+        )
+
+    def test_create_and_update_task_with_multiple_plans(self):
+        response = self.client.post(
+            self.list_url,
+            {
+                "task_info": {
+                    "title": "Multi-plan task",
+                    "description": "",
+                    "category": [],
+                    "plan": [self.plan_a.id, self.plan_b.id],
+                },
+                "status": Task.Status.PLANNED,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            set(response.data["task_info"]["plan"]),
+            {self.plan_a.id, self.plan_b.id},
+        )
+
+        task = Task.objects.get(pk=response.data["id"])
+        self.assertEqual(
+            set(task.task_info.plan.values_list("id", flat=True)),
+            {self.plan_a.id, self.plan_b.id},
+        )
+
+        update_response = self.client.patch(
+            f"{self.list_url}{task.id}/",
+            {
+                "task_info": {
+                    "title": "Multi-plan task",
+                    "description": "",
+                    "category": [],
+                    "plan": [self.plan_b.id],
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            set(update_response.data["task_info"]["plan"]),
+            {self.plan_b.id},
+        )

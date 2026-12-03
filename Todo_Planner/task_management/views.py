@@ -50,11 +50,8 @@ class TaskViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return (
             Task.objects.filter(task_info__user=self.request.user)
-            .select_related(
-                "task_info",
-                "task_info__plan",
-            )
-            .prefetch_related("task_info__category")
+            .select_related("task_info")
+            .prefetch_related("task_info__category", "task_info__plan")
             .order_by("-start_time", "-created_at")
         )
 
@@ -97,7 +94,7 @@ class AutomaticRuleViewSet(viewsets.ModelViewSet):
         return (
             AutomaticRule.objects.filter(task_info__user=self.request.user)
             .select_related("task_info", "task_info__user", "match_category")
-            .prefetch_related("task_info__category")
+            .prefetch_related("task_info__category", "task_info__plan")
             .order_by("-created_at", "-id")
         )
 
@@ -116,7 +113,10 @@ class AutomaticRuleViewSet(viewsets.ModelViewSet):
                     user=instance.task_info.user,
                     title=info_copy.get("title", instance.task_info.title),
                     description=info_copy.get("description", instance.task_info.description),
-                    plan=info_copy.get("plan", instance.task_info.plan),
+                    plan=info_copy.get(
+                        "plan",
+                        list(instance.task_info.plan.all()),
+                    ),
                 )
                 if raw_categories is not None:
                     cat_ids = {
@@ -198,8 +198,8 @@ class PeriodicRuleViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return (
             PeriodicRule.objects.filter(task_info__user=self.request.user)
-            .select_related("task_info", "task_info__user", "task_info__plan")
-            .prefetch_related("task_info__category")
+            .select_related("task_info", "task_info__user")
+            .prefetch_related("task_info__category", "task_info__plan")
             .order_by("-created_at", "-id")
         )
 

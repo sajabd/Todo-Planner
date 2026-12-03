@@ -76,11 +76,13 @@ def _clone_basic_task(template: BasicTask) -> BasicTask:
         user=template.user,
         title=template.title,
         description=template.description,
-        plan=template.plan,
     )
     category_ids = list(template.category.values_list("id", flat=True))
     if category_ids:
         cloned.category.set(category_ids)
+    plan_ids = list(template.plan.values_list("id", flat=True))
+    if plan_ids:
+        cloned.plan.set(plan_ids)
     return cloned
 
 
@@ -152,8 +154,8 @@ def generate_due_periodic_tasks(now: datetime | None = None) -> int:
 
     active_rules = (
         PeriodicRule.objects.filter(is_active=True)
-        .select_related("task_info", "task_info__user", "task_info__plan")
-        .prefetch_related("task_info__category")
+        .select_related("task_info", "task_info__user")
+        .prefetch_related("task_info__category", "task_info__plan")
     )
 
     for rule in active_rules:

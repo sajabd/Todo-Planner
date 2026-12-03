@@ -27,6 +27,7 @@ import {
   LoadingState,
 } from "../common/EmptyOrErrorState";
 import PeriodicRuleFormModal from "./PeriodicRuleFormModal";
+import { normalizePlanIds } from "../common/PlanSearchSelect";
 
 function describeSchedule(rule, lang = "fa") {
   const t = getTranslations(lang);
@@ -212,7 +213,10 @@ export default function PeriodicRulesView({
             const ruleCategories = categories.filter((c) =>
               catIds.includes(Number(c.id))
             );
-            const plan = plans.find((p) => Number(p.id) === Number(info.plan));
+            const rulePlanIds = normalizePlanIds(info.plan);
+            const rulePlans = plans.filter((p) =>
+              rulePlanIds.includes(Number(p.id))
+            );
 
             return (
               <article
@@ -267,11 +271,14 @@ export default function PeriodicRulesView({
                         </span>
                       ))}
 
-                      {plan && (
-                        <span className="inline-flex items-center rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-300">
+                      {rulePlans.map((plan) => (
+                        <span
+                          key={plan.id}
+                          className="inline-flex items-center rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-300"
+                        >
                           {plan.title}
                         </span>
-                      )}
+                      ))}
                     </div>
 
                     {info.description && (

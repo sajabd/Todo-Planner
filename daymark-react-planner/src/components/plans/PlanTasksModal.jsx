@@ -5,11 +5,10 @@ import Modal from "../common/Modal";
 import TaskCard from "../tasks/TaskCard";
 import BulkDeleteToolbar from "../tasks/BulkDeleteToolbar";
 import { useBulkTaskSelection } from "../../hooks";
+import { normalizePlanIds } from "../common/PlanSearchSelect";
 
-function taskPlanId(task) {
-  const raw = task?.task_info?.plan;
-  if (raw === null || raw === undefined || raw === "") return null;
-  return typeof raw === "object" ? Number(raw.id) : Number(raw);
+function taskPlanIds(task) {
+  return normalizePlanIds(task?.task_info?.plan);
 }
 
 export default function PlanTasksModal({
@@ -30,7 +29,7 @@ export default function PlanTasksModal({
   const planId = Number(plan.id);
 
   const planTasks = useMemo(
-    () => tasks.filter((task) => taskPlanId(task) === planId),
+    () => tasks.filter((task) => taskPlanIds(task).includes(planId)),
     [tasks, planId]
   );
 

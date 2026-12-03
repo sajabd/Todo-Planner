@@ -19,6 +19,7 @@ export default function MonthlyView({
   error,
   actions,
   onRetry,
+  onNotice,
   lang = "fa",
 }) {
   const t = getTranslations(lang);
@@ -182,6 +183,8 @@ export default function MonthlyView({
             onToggle={actions.toggle}
             onAttachments={actions.attachments}
             onOpen={actions.open}
+            onNotice={onNotice}
+            scopeKey={`monthly-${year}-${selectedMonth}`}
             emptyTitle={t.noPlansMonth(monthsList[selectedMonth - 1])}
             lang={lang}
           />

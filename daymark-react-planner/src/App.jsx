@@ -22,6 +22,7 @@ import {
 } from "./utils/dateUtils";
 
 import AuthScreen from "./components/auth/AuthScreen";
+import { normalizePlanIds } from "./components/common/PlanSearchSelect";
 import Toast from "./components/common/Toast";
 import AppShell from "./components/layout/AppShell";
 import AttachmentsModal from "./components/plans/AttachmentsModal";
@@ -133,13 +134,17 @@ export default function App() {
         .filter((c) => catIds.includes(c.id))
         .map((c) => c.name)
         .join(" ");
-      const plan = plans.find((p) => p.id === t.task_info?.plan);
+      const taskPlanIds = normalizePlanIds(t.task_info?.plan);
+      const planNames = plans
+        .filter((p) => taskPlanIds.includes(Number(p.id)))
+        .map((p) => p.title)
+        .join(" ");
       return [
         t.task_info?.title,
         t.task_info?.description,
         t.status,
         catNames,
-        plan?.title,
+        planNames,
       ].some((v) =>
         String(v || "")
           .toLowerCase()
@@ -182,7 +187,7 @@ export default function App() {
   const taskActions = {
     add: () => setModal({ type: "task", task: null }),
     addForPlan: (plan) =>
-      setModal({ type: "task", task: { task_info: { plan: plan.id } } }),
+      setModal({ type: "task", task: { task_info: { plan: [plan.id] } } }),
     addForDay: (dayDate) => {
       const d = new Date(dayDate);
       const pad = (n) => String(n).padStart(2, "0");
@@ -250,6 +255,7 @@ export default function App() {
           error={plansError}
           actions={planActions}
           onRetry={refresh}
+          onNotice={setNotice}
           lang={lang}
         />
       )}
@@ -265,6 +271,7 @@ export default function App() {
           error={plansError}
           actions={planActions}
           onRetry={refresh}
+          onNotice={setNotice}
           lang={lang}
         />
       )}

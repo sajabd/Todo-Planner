@@ -436,6 +436,8 @@ export default function WeeklyView({
             onToggle={actions.toggle}
             onAttachments={actions.attachments}
             onOpen={actions.open}
+            onNotice={onNotice}
+            scopeKey={`weekly-${selected?.key ?? "none"}`}
             emptyTitle={t.clearWeekTitle}
             emptyText={t.clearWeekText}
             lang={lang}
