@@ -124,7 +124,7 @@ export default function AutomaticRulesView({
               rule.task_info && typeof rule.task_info === "object"
                 ? rule.task_info
                 : {};
-            const matchedCategory = resolveCategoryName(rule.category);
+            const matchedCategory = resolveCategoryName(rule.match_category);
             const triggerLabel =
               rule.trigger_event === "created"
                 ? t.onTaskCreated
@@ -146,11 +146,11 @@ export default function AutomaticRulesView({
                         {triggerLabel}
                       </span>
 
-                      {rule.title && (
+                      {rule.match_title && (
                         <span className="inline-flex items-center rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-200">
                           {isRTL
-                            ? `عنوان: «${rule.title}»`
-                            : `Title: “${rule.title}”`}
+                            ? `عنوان: «${rule.match_title}»`
+                            : `Title: “${rule.match_title}”`}
                         </span>
                       )}
 
@@ -179,13 +179,13 @@ export default function AutomaticRulesView({
                       </p>
                     )}
 
-                    {rule.delay && (
+                    {rule.schedule_delay && (
                       <div className="mt-2 inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
                         <Clock3 size={12} />
                         <span>
                           {isRTL
-                            ? `تأخیر: ${fmtNum(rule.delay, "fa")}`
-                            : `Delay: ${rule.delay}`}
+                            ? `تأخیر: ${fmtNum(rule.schedule_delay, "fa")}`
+                            : `Delay: ${rule.schedule_delay}`}
                         </span>
                       </div>
                     )}

@@ -155,6 +155,10 @@ class AutomaticRuleViewSet(viewsets.ModelViewSet):
         if isinstance(raw_info, dict):
             info_copy = dict(raw_info)
             raw_categories = info_copy.pop("category", None)
+            # `plan` is a many-to-many relation and cannot be assigned through
+            # the model constructor. The candidate is only used to validate
+            # rule cycles, which does not need the plans.
+            info_copy.pop("plan", None)
             info_copy.setdefault("user", self.request.user)
 
             if instance and instance.task_info:
@@ -163,10 +167,6 @@ class AutomaticRuleViewSet(viewsets.ModelViewSet):
                     user=instance.task_info.user,
                     title=info_copy.get("title", instance.task_info.title),
                     description=info_copy.get("description", instance.task_info.description),
-                    plan=info_copy.get(
-                        "plan",
-                        list(instance.task_info.plan.all()),
-                    ),
                 )
                 if raw_categories is not None:
                     cat_ids = {

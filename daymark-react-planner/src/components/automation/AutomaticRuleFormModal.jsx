@@ -60,7 +60,7 @@ export default function AutomaticRuleFormModal({
       ? initialRule.task_info
       : {};
 
-  const initialMatchType = initialRule?.category ? "category" : "title";
+  const initialMatchType = initialRule?.match_category ? "category" : "title";
 
   const [form, setForm] = useState(() => ({
     title: info.title || "",
@@ -69,15 +69,15 @@ export default function AutomaticRuleFormModal({
     plan: normalizePlanIds(info.plan),
     trigger_event: initialRule?.trigger_event || "completed",
     matchType: initialMatchType,
-    matchTitle: initialRule?.title || "",
-    matchCategory: initialRule?.category
+    matchTitle: initialRule?.match_title || "",
+    matchCategory: initialRule?.match_category
       ? String(
-          typeof initialRule.category === "object"
-            ? initialRule.category.id
-            : initialRule.category,
+          typeof initialRule.match_category === "object"
+            ? initialRule.match_category.id
+            : initialRule.match_category,
         )
       : "",
-    delayMinutes: parseMinutesFromDelay(initialRule?.delay),
+    delayMinutes: parseMinutesFromDelay(initialRule?.schedule_delay),
   }));
 
   const [busy, setBusy] = useState(false);
@@ -143,7 +143,7 @@ export default function AutomaticRuleFormModal({
         match_title: form.matchType === "title" ? form.matchTitle.trim() : null,
         match_category:
           form.matchType === "category" ? Number(form.matchCategory) : null,
-        delay: formatDelayFromMinutes(form.delayMinutes),
+        schedule_delay: formatDelayFromMinutes(form.delayMinutes),
       };
 
       if (editing) {

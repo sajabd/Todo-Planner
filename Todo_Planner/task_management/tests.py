@@ -10,12 +10,14 @@ from rest_framework.test import APITestCase
 
 from planner.models import Plan
 from task_management.models import (
+    AutomaticRule,
     BasicTask,
     Category,
     FocusSession,
     PeriodicRule,
     Task,
 )
+from task_management.services.automation_service import AutomationService
 from task_management.services.periodic_service import (
     generate_due_periodic_tasks,
     get_next_occurrence,
@@ -405,3 +407,125 @@ class FocusSessionTests(APITestCase):
 
         put_response = self.client.put(self.url, self.payload, format="json")
         self.assertEqual(put_response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class AutomaticRulePlanTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="auto_plan_tester",
+            password="StrongPassword123!",
+        )
+        self.client.force_authenticate(user=self.user)
+        self.list_url = "/tasks/automatic-rules/"
+        self.plan = Plan.objects.create(
+            user=self.user,
+            title="Automation plan",
+            plan_type=Plan.PlanType.YEARLY,
+        )
+
+    def test_create_and_update_rule_with_plan_does_not_assign_m2m(self):
+        response = self.client.post(
+            self.list_url,
+            {
+                "task_info": {
+                    "title": "Auto template",
+                    "description": "",
+                    "category": [],
+                    "plan": [self.plan.id],
+                },
+                "trigger_event": "created",
+                "match_title": "Trigger task",
+                "schedule_delay": "00:45:00",
+                "is_active": True,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn("match_title", response.data)
+        self.assertIn("match_category", response.data)
+        self.assertIn("schedule_delay", response.data)
+
+        rule = AutomaticRule.objects.get(pk=response.data["id"])
+        self.assertEqual(rule.match_title, "Trigger task")
+        self.assertEqual(rule.schedule_delay, timedelta(minutes=45))
+        self.assertEqual(
+            set(rule.task_info.plan.values_list("id", flat=True)),
+            {self.plan.id},
+        )
+
+        update_response = self.client.patch(
+            f"{self.list_url}{rule.id}/",
+            {
+                "task_info": {
+                    "title": "Auto template updated",
+                    "description": "",
+                    "category": [],
+                    "plan": [self.plan.id],
+                },
+                "schedule_delay": "01:00:00",
+            },
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        rule.refresh_from_db()
+        self.assertEqual(rule.task_info.title, "Auto template updated")
+        self.assertEqual(rule.schedule_delay, timedelta(hours=1))
+        self.assertEqual(
+            set(rule.task_info.plan.values_list("id", flat=True)),
+            {self.plan.id},
+        )
+
+
+class AutomationTaskTimingTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="auto_timing_tester",
+            password="StrongPassword123!",
+        )
+        self.template = BasicTask.objects.create(
+            user=self.user,
+            title="Generated task",
+            description="",
+        )
+        self.rule = AutomaticRule.objects.create(
+            task_info=self.template,
+            trigger_event=AutomaticRule.TriggerEvent.CREATED,
+            match_title="Trigger task",
+            schedule_delay=timedelta(minutes=45),
+        )
+        self.trigger_task = Task.objects.create(
+            task_info=BasicTask.objects.create(
+                user=self.user,
+                title="Trigger task",
+                description="",
+            ),
+        )
+        self.service = AutomationService(Task, BasicTask, AutomaticRule)
+
+    def _created_task(self):
+        return Task.objects.exclude(pk=self.trigger_task.pk).get()
+
+    def test_generated_task_starts_at_trigger_and_ends_after_delay(self):
+        before = timezone.now()
+        created = self.service.handle_event(self.trigger_task, event="created")
+        after = timezone.now()
+
+        self.assertEqual(len(created), 1)
+        generated = self._created_task()
+        self.assertGreaterEqual(generated.start_time, before)
+        self.assertLessEqual(generated.start_time, after)
+        self.assertIsNotNone(generated.end_time)
+        self.assertEqual(
+            generated.end_time - generated.start_time,
+            timedelta(minutes=45),
+        )
+
+    def test_generated_task_without_delay_still_gets_start_time(self):
+        self.rule.schedule_delay = None
+        self.rule.save(update_fields=["schedule_delay"])
+
+        self.service.handle_event(self.trigger_task, event="created")
+
+        generated = self._created_task()
+        self.assertIsNotNone(generated.start_time)
+        self.assertIsNone(generated.end_time)

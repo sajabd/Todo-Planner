@@ -99,10 +99,12 @@ class AutomationService:
             if source_plans:
                 new_info.plan.set(source_plans)
 
-            start_time = None
-            end_time = None
-            if rule.schedule_delay:
-                start_time = timezone.now() + rule.schedule_delay
+            # The generated task starts at the moment the trigger fires. Its
+            # end time extends from the start by the configured duration/delay.
+            start_time = timezone.now()
+            end_time = (
+                start_time + rule.schedule_delay if rule.schedule_delay else None
+            )
 
             new_task = self.task_model.objects.create(
                 task_info=new_info,
