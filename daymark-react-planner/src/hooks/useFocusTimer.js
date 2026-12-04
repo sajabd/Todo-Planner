@@ -13,6 +13,21 @@ export const FOCUS_DEFAULTS = {
   breakMinutes: 5,
 };
 
+const FOCUS_SETTINGS_KEY = "daymark_focus_settings";
+const RING_MAX_MS = 10_000;
+
+function readSavedRingEnabled() {
+  if (typeof window === "undefined") return false;
+  try {
+    const saved = JSON.parse(
+      window.localStorage.getItem(FOCUS_SETTINGS_KEY) || "{}"
+    );
+    return Boolean(saved.ring);
+  } catch {
+    return false;
+  }
+}
+
 const LIMITS = {
   slices: [1, 24],
   focusMinutes: [1, 180],
@@ -31,6 +46,7 @@ export function normalizeFocusSettings(settings = {}) {
     slices: clampSetting(settings.slices, "slices"),
     focusMinutes: clampSetting(settings.focusMinutes, "focusMinutes"),
     breakMinutes: clampSetting(settings.breakMinutes, "breakMinutes"),
+    ringEnabled: Boolean(settings.ringEnabled),
   };
 }
 
@@ -48,6 +64,8 @@ function idleState(settings = {}) {
     remainingMs: 0,
     endsAt: null,
     running: false,
+    ringing: false,
+    ringEndsAt: null,
     focusedMs: 0,
     focusStartedAt: null,
   };
@@ -92,7 +110,7 @@ function getLiveFocusedMs(state, now = Date.now()) {
  * tab catches up instead of drifting. Manual skips start from `now`.
  */
 function advance(state, now, scheduled) {
-  let next = state;
+  let next = { ...state, ringing: false, ringEndsAt: null };
   let guard = 0;
   const maxSteps = next.totalSlices * 2 + 2;
 
@@ -165,8 +183,27 @@ function advance(state, now, scheduled) {
   return next;
 }
 
+// Pause the state machine at the phase boundary and ring for up to ten
+// seconds. The ringing interval is not counted as focus time.
+function beginRing(state, now) {
+  const boundary = state.endsAt ?? now;
+  const credited = creditFocus(state, boundary);
+  return {
+    ...credited,
+    remainingMs: 0,
+    endsAt: boundary,
+    running: true,
+    ringing: true,
+    ringEndsAt: boundary + RING_MAX_MS,
+    focusStartedAt:
+      state.phase === FOCUS_PHASES.FOCUS ? boundary : null,
+  };
+}
+
 export function useFocusTimer() {
-  const [state, setState] = useState(() => idleState());
+  const [state, setState] = useState(() =>
+    idleState({ ringEnabled: readSavedRingEnabled() })
+  );
   const stateRef = useRef(state);
 
   const update = useCallback((next) => {
@@ -194,6 +231,8 @@ export function useFocusTimer() {
         remainingMs: ms,
         endsAt: now + ms,
         running: true,
+        ringing: false,
+        ringEndsAt: null,
         focusedMs: 0,
         focusStartedAt: now,
       });
@@ -203,7 +242,7 @@ export function useFocusTimer() {
 
   const pause = useCallback(() => {
     const current = stateRef.current;
-    if (!current.running || current.endsAt === null) return;
+    if (!current.running || current.endsAt === null || current.ringing) return;
     const now = Date.now();
     const credited = creditFocus(current, now);
     update({
@@ -241,12 +280,44 @@ export function useFocusTimer() {
     update(advance(creditFocus(current, now), now, false));
   }, [update]);
 
+  const setRingEnabled = useCallback(
+    (enabled) => {
+      const value = Boolean(enabled);
+      const current = stateRef.current;
+
+      if (typeof window !== "undefined") {
+        try {
+          const saved = JSON.parse(
+            window.localStorage.getItem(FOCUS_SETTINGS_KEY) || "{}"
+          );
+          window.localStorage.setItem(
+            FOCUS_SETTINGS_KEY,
+            JSON.stringify({ ...saved, ring: value })
+          );
+        } catch {
+          // Storage can be disabled; the toggle still works for this session.
+        }
+      }
+
+      if (current.ringing && !value) {
+        update(advance(current, Date.now(), false));
+      } else {
+        update({ ...current, ringEnabled: value });
+      }
+    },
+    [update]
+  );
+
   const restore = useCallback(
     (session = {}) => {
       const normalized = normalizeFocusSettings({
         slices: session.totalSlices ?? session.slices,
         focusMinutes: session.focusMinutes,
         breakMinutes: session.breakMinutes,
+        ringEnabled:
+          session.ringEnabled === undefined
+            ? readSavedRingEnabled()
+            : session.ringEnabled,
       });
       const slice = Math.min(
         normalized.slices,
@@ -278,6 +349,8 @@ export function useFocusTimer() {
         remainingMs,
         endsAt: running ? now + remainingMs : null,
         running,
+        ringing: false,
+        ringEndsAt: null,
         focusedMs: 0,
         focusStartedAt:
           running && phase === FOCUS_PHASES.FOCUS ? now : null,
@@ -293,6 +366,7 @@ export function useFocusTimer() {
         slices: current.totalSlices,
         focusMinutes: current.focusMinutes,
         breakMinutes: current.breakMinutes,
+        ringEnabled: current.ringEnabled,
       })
     );
   }, [update]);
@@ -303,7 +377,27 @@ export function useFocusTimer() {
     const tick = () => {
       const current = stateRef.current;
       if (!current.running || current.endsAt === null) return;
-      update(advance(current, Date.now(), true));
+      const now = Date.now();
+
+      if (current.ringing) {
+        if (current.ringEndsAt !== null && now >= current.ringEndsAt) {
+          update(advance(current, now, false));
+        }
+        return;
+      }
+
+      if (current.ringEnabled && now >= current.endsAt) {
+        // If the tab was asleep past the ring window, catch up normally
+        // instead of restarting the next phase from the current moment.
+        if (now >= current.endsAt + RING_MAX_MS) {
+          update(advance(current, now, true));
+        } else {
+          update(beginRing(current, now));
+        }
+        return;
+      }
+
+      update(advance(current, now, true));
     };
 
     tick();
@@ -319,6 +413,7 @@ export function useFocusTimer() {
     pause,
     resume,
     skip,
+    setRingEnabled,
     restore,
     reset,
     stop: reset,

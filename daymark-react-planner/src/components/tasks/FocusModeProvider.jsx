@@ -18,6 +18,11 @@ import {
   formatMinutesAsDuration,
   parseDurationSeconds,
 } from "../../utils/dateUtils";
+import {
+  primeFocusAudio,
+  startFocusRing,
+  stopFocusRing,
+} from "../../utils/focusRing";
 import FocusModeModal from "./FocusModeModal";
 
 const FocusActionsContext = createContext(null);
@@ -64,6 +69,15 @@ export default function FocusModeProvider({
   const taskId = task?.id ?? null;
   const saveQueue = useRef(Promise.resolve());
   const openRequest = useRef(0);
+
+  useEffect(() => {
+    if (!timer.ringing) {
+      stopFocusRing();
+      return undefined;
+    }
+    startFocusRing();
+    return () => stopFocusRing();
+  }, [timer.ringing]);
 
   // Keep requests in order so a fast series of transitions cannot overwrite a
   // newer saved state with an older one.
@@ -133,6 +147,7 @@ export default function FocusModeProvider({
 
   const openForTask = useCallback(
     async (nextTask) => {
+      primeFocusAudio();
       const requestId = openRequest.current + 1;
       openRequest.current = requestId;
 
