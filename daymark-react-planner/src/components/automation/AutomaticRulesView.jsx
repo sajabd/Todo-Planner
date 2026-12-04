@@ -15,6 +15,7 @@ import AutomaticRuleFormModal from "./AutomaticRuleFormModal";
 export default function AutomaticRulesView({
   categories = [],
   plans = [],
+  tasks = [],
   onNotice,
   lang = "fa",
 }) {
@@ -221,6 +222,7 @@ export default function AutomaticRulesView({
           initialRule={modalRule}
           categories={categories}
           plans={plans}
+          tasks={tasks}
           onClose={() => setModalRule(undefined)}
           onSaved={async () => {
             setModalRule(undefined);

@@ -330,6 +330,7 @@ export default function App() {
         <AutomaticRulesView
           categories={categories}
           plans={plans}
+          tasks={tasks}
           onNotice={setNotice}
           lang={lang}
         />

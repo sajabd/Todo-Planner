@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { AlertCircle, Check } from "lucide-react";
 import {
   createAutomaticRule,
@@ -9,6 +9,7 @@ import Modal from "../common/Modal";
 import PlanSearchSelect, {
   normalizePlanIds,
 } from "../common/PlanSearchSelect";
+import SearchableSelect from "../common/SearchableSelect";
 
 function normalizeCategoryIds(rawCategory) {
   if (!Array.isArray(rawCategory)) return [];
@@ -47,6 +48,7 @@ export default function AutomaticRuleFormModal({
   initialRule,
   categories = [],
   plans = [],
+  tasks = [],
   onClose,
   onSaved,
   lang = "fa",
@@ -84,6 +86,35 @@ export default function AutomaticRuleFormModal({
   const [error, setError] = useState("");
 
   const set = (key, value) => setForm((old) => ({ ...old, [key]: value }));
+
+  const titleOptions = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const task of tasks) {
+      const title = String(task?.task_info?.title || "").trim();
+      if (!title) continue;
+      const key = title.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ value: title, label: title });
+    }
+    // keep current/edit value available
+    const current = String(form.matchTitle || "").trim();
+    if (current && !seen.has(current.toLowerCase())) {
+      out.unshift({ value: current, label: current });
+    }
+    return out;
+  }, [tasks, form.matchTitle]);
+
+  const categoryOptions = useMemo(
+    () =>
+      categories.map((c) => ({
+        value: c.id,
+        label: c.name,
+        color: c.color || "#6558d9",
+      })),
+    [categories]
+  );
 
   const toggleCategory = (catId) => {
     const numericId = Number(catId);
@@ -297,39 +328,32 @@ export default function AutomaticRuleFormModal({
         </div>
 
         {form.matchType === "title" ? (
-          <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            {t.exactTitle}
-            <input
-              type="text"
-              required
-              maxLength={255}
-              value={form.matchTitle}
-              onChange={(e) => set("matchTitle", e.target.value)}
-              placeholder={
-                isRTL ? "مثلاً: نگارش گزارش هفتگی" : "e.g. Write weekly report"
-              }
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
+          <div className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            <span>{t.exactTitle}</span>
+            <SearchableSelect
+              options={titleOptions}
+              value={form.matchTitle || null}
+              onChange={(value) => set("matchTitle", value || "")}
+              lang={lang}
+              placeholder={t.searchTaskTitles}
+              emptyText={t.noTaskTitlesFound}
+              allowCustom={true}
+              required={true}
             />
-          </label>
+          </div>
         ) : (
-          <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-            {t.matchingCategory}
-            <select
-              required
-              value={form.matchCategory}
-              onChange={(e) => set("matchCategory", e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
-            >
-              <option value="">
-                {isRTL ? "یک دسته‌بندی انتخاب کنید…" : "Select a category…"}
-              </option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            <span>{t.matchingCategory}</span>
+            <SearchableSelect
+              options={categoryOptions}
+              value={form.matchCategory || null}
+              onChange={(value) => set("matchCategory", value == null ? "" : String(value))}
+              lang={lang}
+              placeholder={t.searchCategories}
+              emptyText={t.noCategoriesFound}
+              required={true}
+            />
+          </div>
         )}
 
         <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
