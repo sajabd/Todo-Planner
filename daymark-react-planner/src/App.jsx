@@ -242,7 +242,7 @@ export default function App() {
       onMarkNotificationRead={markNotificationRead}
       onMarkAllNotificationsRead={markAllNotificationsRead}
     >
-      <FocusModeProvider lang={lang}>
+      <FocusModeProvider lang={lang} onTaskUpdated={refresh}>
         <Toast message={notice} onClose={() => setNotice("")} lang={lang} />
 
       {activeTab === "yearly" && (

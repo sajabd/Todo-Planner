@@ -104,10 +104,13 @@ export default function TaskFormModal({
         end_time: form.end_time ? new Date(form.end_time).toISOString() : null,
       };
       if (editing) {
-        body.actual_duration =
-          form.status === "completed"
-            ? formatMinutesAsDuration(form.actual_duration_minutes)
-            : null;
+        // Keep an auto-recorded duration when a planned task is edited. The
+        // backend clears it when a completed task is moved back to planned.
+        if (form.status === "completed") {
+          body.actual_duration = formatMinutesAsDuration(
+            form.actual_duration_minutes,
+          );
+        }
         await updateTask(initialTask.id, body);
       } else {
         await createTask(body);
@@ -250,31 +253,30 @@ export default function TaskFormModal({
               </select>
             </label>
 
-            {form.status === "completed" && (
-              <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                <span>
-                  {t.actualDurationMinutes}{" "}
-                  <span className="font-normal text-slate-400">
-                    ({t.optional})
-                  </span>
+            <label className="grid gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              <span>
+                {t.actualDurationMinutes}{" "}
+                <span className="font-normal text-slate-400">
+                  ({t.optional})
                 </span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  inputMode="numeric"
-                  value={form.actual_duration_minutes}
-                  onChange={(e) =>
-                    set("actual_duration_minutes", e.target.value)
-                  }
-                  placeholder={t.actualDurationPlaceholder}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500"
-                />
-                <span className="text-[10px] font-normal text-slate-400">
-                  {t.actualDurationHint}
-                </span>
-              </label>
-            )}
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                disabled={form.status !== "completed"}
+                value={form.actual_duration_minutes}
+                onChange={(e) =>
+                  set("actual_duration_minutes", e.target.value)
+                }
+                placeholder={t.actualDurationPlaceholder}
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-[#222535] px-3 py-2.5 text-xs font-normal outline-none focus:border-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:disabled:bg-[#181b28]"
+              />
+              <span className="text-[10px] font-normal text-slate-400">
+                {t.actualDurationHint}
+              </span>
+            </label>
           </>
         )}
 

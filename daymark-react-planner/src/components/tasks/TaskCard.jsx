@@ -152,7 +152,7 @@ export default function TaskCard({
           </p>
         )}
 
-        {(timeRange || isCompleted) && (
+        {(timeRange || isCompleted || task.actual_duration) && (
           <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[10px] text-slate-500 dark:text-slate-400">
             {timeRange && (
               <span
@@ -172,7 +172,7 @@ export default function TaskCard({
                 {t.doneAt} {fmtDateTime(task.completed_at, lang)}
               </span>
             )}
-            {isCompleted && task.actual_duration && (
+            {task.actual_duration && (
               <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
                 <Clock3 size={13} />
                 {t.actualDuration}:{" "}

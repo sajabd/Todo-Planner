@@ -48,11 +48,42 @@ function idleState(settings = {}) {
     remainingMs: 0,
     endsAt: null,
     running: false,
+    focusedMs: 0,
+    focusStartedAt: null,
   };
 }
 
 function durationMs(minutes) {
   return minutes * 60_000;
+}
+
+// Move the currently running focus interval into the accumulated total. The
+// credited interval is capped at the phase end so a delayed tick cannot count
+// time that actually belongs to a break or a later phase.
+function creditFocus(state, until) {
+  if (state.phase !== FOCUS_PHASES.FOCUS || state.focusStartedAt === null) {
+    return state;
+  }
+  const end =
+    state.endsAt === null ? until : Math.min(until, state.endsAt);
+  return {
+    ...state,
+    focusedMs: (state.focusedMs || 0) + Math.max(0, end - state.focusStartedAt),
+    focusStartedAt: end,
+  };
+}
+
+function getLiveFocusedMs(state, now = Date.now()) {
+  let total = state.focusedMs || 0;
+  if (
+    state.phase === FOCUS_PHASES.FOCUS &&
+    state.running &&
+    state.focusStartedAt !== null
+  ) {
+    const end = state.endsAt === null ? now : Math.min(now, state.endsAt);
+    total += Math.max(0, end - state.focusStartedAt);
+  }
+  return total;
 }
 
 /**
@@ -72,50 +103,56 @@ function advance(state, now, scheduled) {
   ) {
     guard += 1;
     const endedAt = scheduled ? next.endsAt : now;
+    const credited = creditFocus(next, endedAt);
 
     if (next.phase === FOCUS_PHASES.FOCUS) {
       if (next.breakMinutes > 0) {
         const ms = durationMs(next.breakMinutes);
         next = {
-          ...next,
+          ...credited,
           phase: FOCUS_PHASES.BREAK,
           endsAt: endedAt + ms,
           remainingMs: ms,
+          focusStartedAt: null,
         };
       } else if (next.slice < next.totalSlices) {
         const ms = durationMs(next.focusMinutes);
         next = {
-          ...next,
+          ...credited,
           slice: next.slice + 1,
           phase: FOCUS_PHASES.FOCUS,
           endsAt: endedAt + ms,
           remainingMs: ms,
+          focusStartedAt: endedAt,
         };
       } else {
         return {
-          ...next,
+          ...credited,
           phase: FOCUS_PHASES.DONE,
           remainingMs: 0,
           endsAt: null,
           running: false,
+          focusStartedAt: null,
         };
       }
     } else if (next.slice < next.totalSlices) {
       const ms = durationMs(next.focusMinutes);
       next = {
-        ...next,
+        ...credited,
         slice: next.slice + 1,
         phase: FOCUS_PHASES.FOCUS,
         endsAt: endedAt + ms,
         remainingMs: ms,
+        focusStartedAt: endedAt,
       };
     } else {
       return {
-        ...next,
+        ...credited,
         phase: FOCUS_PHASES.DONE,
         remainingMs: 0,
         endsAt: null,
         running: false,
+        focusStartedAt: null,
       };
     }
 
@@ -139,6 +176,11 @@ export function useFocusTimer() {
 
   const getSnapshot = useCallback(() => stateRef.current, []);
 
+  const getFocusedMs = useCallback(
+    () => getLiveFocusedMs(stateRef.current),
+    []
+  );
+
   const start = useCallback(
     (settings) => {
       const normalized = normalizeFocusSettings(settings);
@@ -152,6 +194,8 @@ export function useFocusTimer() {
         remainingMs: ms,
         endsAt: now + ms,
         running: true,
+        focusedMs: 0,
+        focusStartedAt: now,
       });
     },
     [update]
@@ -160,11 +204,14 @@ export function useFocusTimer() {
   const pause = useCallback(() => {
     const current = stateRef.current;
     if (!current.running || current.endsAt === null) return;
+    const now = Date.now();
+    const credited = creditFocus(current, now);
     update({
-      ...current,
-      remainingMs: Math.max(0, current.endsAt - Date.now()),
+      ...credited,
+      remainingMs: Math.max(0, current.endsAt - now),
       endsAt: null,
       running: false,
+      focusStartedAt: null,
     });
   }, [update]);
 
@@ -177,17 +224,21 @@ export function useFocusTimer() {
     ) {
       return;
     }
+    const now = Date.now();
     update({
       ...current,
-      endsAt: Date.now() + current.remainingMs,
+      endsAt: now + current.remainingMs,
       running: true,
+      focusStartedAt:
+        current.phase === FOCUS_PHASES.FOCUS ? now : null,
     });
   }, [update]);
 
   const skip = useCallback(() => {
     const current = stateRef.current;
     if (!isActivePhase(current.phase)) return;
-    update(advance(current, Date.now(), false));
+    const now = Date.now();
+    update(advance(creditFocus(current, now), now, false));
   }, [update]);
 
   const restore = useCallback(
@@ -211,18 +262,25 @@ export function useFocusTimer() {
         )
       );
       const now = Date.now();
+      const phase =
+        session.phase === FOCUS_PHASES.BREAK
+          ? FOCUS_PHASES.BREAK
+          : FOCUS_PHASES.FOCUS;
+      const running = remainingMs > 0;
 
+      // Time focused before this close was already added to the task's
+      // actual_duration, so a restored session starts a fresh focus total.
       update({
         ...normalized,
         totalSlices: normalized.slices,
-        phase:
-          session.phase === FOCUS_PHASES.BREAK
-            ? FOCUS_PHASES.BREAK
-            : FOCUS_PHASES.FOCUS,
+        phase,
         slice,
         remainingMs,
-        endsAt: remainingMs > 0 ? now + remainingMs : null,
-        running: remainingMs > 0,
+        endsAt: running ? now + remainingMs : null,
+        running,
+        focusedMs: 0,
+        focusStartedAt:
+          running && phase === FOCUS_PHASES.FOCUS ? now : null,
       });
     },
     [update]
@@ -265,5 +323,6 @@ export function useFocusTimer() {
     reset,
     stop: reset,
     getSnapshot,
+    getFocusedMs,
   };
 }

@@ -140,16 +140,20 @@ export function formatDateTimeRange(start, end, lang = "fa") {
   return `${fmtDateTime(start, lang)} – ${fmtDateTime(end, lang)}`;
 }
 
-// Parse a backend duration value into whole minutes. Accepts Django-style
-// values ("02:30:00" or "1 02:30:00") as well as ISO 8601 ("PT2H30M").
-export function parseDurationMinutes(duration) {
-  if (duration === null || duration === undefined || duration === "") return "";
+// Parse a backend duration value into seconds. Accepts Django-style values
+// ("02:30:00" or "1 02:30:00") as well as ISO 8601 ("PT2H30M"). Returns null
+// when the value cannot be parsed.
+export function parseDurationSeconds(duration) {
+  if (duration === null || duration === undefined || duration === "") {
+    return null;
+  }
   if (typeof duration === "number") {
-    return String(Math.max(0, Math.round(duration / 60)));
+    if (!Number.isFinite(duration)) return null;
+    return Math.max(0, duration);
   }
 
   const text = String(duration).trim();
-  if (!text) return "";
+  if (!text) return null;
 
   const iso = text.match(
     /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i,
@@ -159,20 +163,26 @@ export function parseDurationMinutes(duration) {
     const hours = Number(iso[2] || 0);
     const minutes = Number(iso[3] || 0);
     const seconds = Number(iso[4] || 0);
-    return String(
-      Math.round(days * 1440 + hours * 60 + minutes + seconds / 60),
-    );
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds;
   }
 
   const match = text.match(
     /^(?:(\d+)\s+)?(\d+):(\d+)(?::(\d+(?:\.\d+)?))?$/,
   );
-  if (!match) return "";
+  if (!match) return null;
   const days = Number(match[1] || 0);
   const hours = Number(match[2] || 0);
   const minutes = Number(match[3] || 0);
   const seconds = Number(match[4] || 0);
-  return String(Math.round(days * 1440 + hours * 60 + minutes + seconds / 60));
+  return days * 86400 + hours * 3600 + minutes * 60 + seconds;
+}
+
+// Parse a backend duration value into whole minutes. Accepts Django-style
+// values ("02:30:00" or "1 02:30:00") as well as ISO 8601 ("PT2H30M").
+export function parseDurationMinutes(duration) {
+  const seconds = parseDurationSeconds(duration);
+  if (seconds === null) return "";
+  return String(Math.round(seconds / 60));
 }
 
 // Convert a minute count into the duration format expected by the backend.
