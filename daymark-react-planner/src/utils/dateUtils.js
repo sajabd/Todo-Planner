@@ -420,3 +420,64 @@ export function isPlanOverdue(plan) {
   if (Number.isNaN(endOfDay.getTime())) return false;
   return endOfDay.getTime() < Date.now();
 }
+
+export function parseDurationMinutesValue(duration) {
+  const seconds = parseDurationSeconds(duration);
+  if (seconds === null) return 0;
+  return Math.max(0, seconds / 60);
+}
+
+export function formatFocusMinutes(totalMinutes, lang = "fa") {
+  const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  const hours = Math.floor(mins / 60);
+  const minutes = mins % 60;
+  if (lang === "fa") {
+    if (hours && minutes) return `${toPersianDigits(hours)} ساعت و ${toPersianDigits(minutes)} دقیقه`;
+    if (hours) return `${toPersianDigits(hours)} ساعت`;
+    return `${toPersianDigits(minutes)} دقیقه`;
+  }
+  if (hours && minutes) return `${hours}h ${minutes}m`;
+  if (hours) return `${hours}h`;
+  return `${minutes}m`;
+}
+
+export function getTaskReferenceDate(task) {
+  const raw =
+    task?.start_time ||
+    task?.end_time ||
+    task?.completed_at ||
+    task?.created_at ||
+    null;
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+export function getTaskReferenceDayKey(task) {
+  const d = getTaskReferenceDate(task);
+  if (!d) return "";
+  return dateString(d);
+}
+
+export function getWeekDaysForDate(date, lang = "fa") {
+  const start = startOfWeek(date, lang);
+  return Array.from({ length: 7 }).map((_, index) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + index);
+    return d;
+  });
+}
+
+export function getMonthDays(year, month1Based, lang = "fa") {
+  if (lang === "fa") {
+    const length = jalaliMonthLength(Number(year), Number(month1Based));
+    return Array.from({ length }).map((_, index) =>
+      jalaliToDate(Number(year), Number(month1Based), index + 1, 12)
+    );
+  }
+  const length = new Date(Number(year), Number(month1Based), 0).getDate();
+  return Array.from({ length }).map(
+    (_, index) => new Date(Number(year), Number(month1Based) - 1, index + 1, 12)
+  );
+}

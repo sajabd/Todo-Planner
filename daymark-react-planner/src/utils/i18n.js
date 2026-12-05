@@ -43,7 +43,15 @@ export const WEEKDAYS_FULL_FA = [
 ];
 
 // Monday-first for English calendar
-export const WEEKDAYS_SHORT_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const WEEKDAYS_SHORT_EN = [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun",
+];
 
 // Python weekday mapping (0=Monday ... 6=Sunday)
 export const PYTHON_WEEKDAYS_FA = [
@@ -104,12 +112,15 @@ const translations = {
     periodicRulesCaption: "زمان‌بندی تکرارشونده",
     automaticRules: "قوانین خودکار",
     automaticRulesCaption: "ایجاد هوشمند کارها",
+    analytics: "گزارش‌ها",
+    analyticsCaption: "تحلیل تمرکز و تکمیل کارها",
     yearlyPlansTitle: "برنامه‌های سالانه",
     monthlyPlansTitle: "برنامه‌های ماهانه",
     weeklyPlansTitle: "برنامه‌های هفتگی",
     tasksTitle: "کارها",
     periodicRulesTitle: "کارهای دوره‌ای",
     automaticRulesTitle: "قوانین خودکار",
+    analyticsTitle: "گزارش‌های تمرکز و کارها",
     searchTasks: "جستجو در کارها…",
     searchRules: "جستجو در قوانین…",
     searchPlans: "جستجو در برنامه‌ها…",
@@ -128,7 +139,8 @@ const translations = {
     authEyebrow: "کمی هدفمندتر زندگی کنید",
     authHeroTitle1: "جا باز کنید برای",
     authHeroTitle2: "آنچه واقعاً مهم است.",
-    authHeroDesc: "فضایی آرام برای جمع‌بندی اهداف، برنامه‌ریزی دقیق و دیدن پیشرفت‌هایتان.",
+    authHeroDesc:
+      "فضایی آرام برای جمع‌بندی اهداف، برنامه‌ریزی دقیق و دیدن پیشرفت‌هایتان.",
     authHeroFooter: "هر بار یک قدم آگاهانه",
     authPersonalSpace: "فضای برنامه‌ریزی شخصی شما",
     welcomeBack: "خوش آمدید",
@@ -186,12 +198,14 @@ const translations = {
     scheduledTasksPlan: "کارهای مرتبط با این برنامه",
     addTaskToPlan: "افزودن کار به این برنامه",
     noPlanTasksTitle: "کاری به این برنامه متصل نشده است",
-    noPlanTasksText: "کارهایی که به این برنامه اختصاص داده شوند اینجا نمایش داده می‌شوند.",
+    noPlanTasksText:
+      "کارهایی که به این برنامه اختصاص داده شوند اینجا نمایش داده می‌شوند.",
     // Day modal
     scheduledTasksDay: "کارهای زمان‌بندی‌شده این روز",
     addTask: "افزودن کار",
     noTasksDayTitle: "کاری برای این روز ثبت نشده است",
-    noTasksDayText: "کارهایی که زمان شروع یا پایان آن‌ها در این تاریخ باشد اینجا نمایش داده می‌شوند.",
+    noTasksDayText:
+      "کارهایی که زمان شروع یا پایان آن‌ها در این تاریخ باشد اینجا نمایش داده می‌شوند.",
     // Tasks
     dayToDayAction: "اقدامات روزانه",
     tasksSub: (total, done) => `${total} کار · ${done} تکمیل‌شده`,
@@ -222,8 +236,8 @@ const translations = {
       t === "yearly"
         ? "برنامه سالانه جدید"
         : t === "monthly"
-        ? "برنامه ماهانه جدید"
-        : "برنامه هفتگی جدید",
+          ? "برنامه ماهانه جدید"
+          : "برنامه هفتگی جدید",
     editPlanSub: "تغییرات مورد نظر را در برنامه اعمال کنید.",
     newPlanSub: "یک عنوان شفاف و بازه زمانی برای برنامه مشخص کنید.",
     planTitle: "عنوان برنامه",
@@ -273,11 +287,13 @@ const translations = {
     focusMinutesEach: "مدت هر دور (دقیقه)",
     breakMinutes: "زمان استراحت (دقیقه)",
     focusRing: "زنگ پایان مرحله",
-    focusRingHint: "در پایان هر مرحله تا ۱۰ ثانیه زنگ می‌زند و سپس مرحله بعد شروع می‌شود.",
+    focusRingHint:
+      "در پایان هر مرحله تا ۱۰ ثانیه زنگ می‌زند و سپس مرحله بعد شروع می‌شود.",
     focusRingOn: "زنگ روشن",
     focusRingOff: "زنگ خاموش",
     focusRingingTitle: "پایان مرحله",
-    focusRingingText: "زنگ در حال پخش است. برای شروع فوری مرحله بعد، «بعدی» را بزنید.",
+    focusRingingText:
+      "زنگ در حال پخش است. برای شروع فوری مرحله بعد، «بعدی» را بزنید.",
     focusRingNext: "بعدی",
     startFocus: "شروع تمرکز",
     pauseFocus: "مکث",
@@ -304,10 +320,12 @@ const translations = {
     loadingPeriodic: "در حال بارگذاری قوانین دوره‌ای…",
     errorPeriodic: "خطا در بارگذاری قوانین دوره‌ای",
     noPeriodicTitle: "هنوز قانون دوره‌ای ثبت نشده است",
-    noPeriodicText: "با تعریف قانون دوره‌ای، کارها به‌صورت خودکار روزانه، هفتگی، ماهانه یا سالانه ساخته می‌شوند.",
+    noPeriodicText:
+      "با تعریف قانون دوره‌ای، کارها به‌صورت خودکار روزانه، هفتگی، ماهانه یا سالانه ساخته می‌شوند.",
     createPeriodicRule: "ساخت قانون دوره‌ای",
     editPeriodicRule: "ویرایش قانون دوره‌ای",
-    editPeriodicSub: "تغییرات روی دفعات آینده اعمال می‌شود و کارهای قبلی مستقل می‌مانند.",
+    editPeriodicSub:
+      "تغییرات روی دفعات آینده اعمال می‌شود و کارهای قبلی مستقل می‌مانند.",
     newPeriodicSub: "زمان‌بندی تکرار و اطلاعات پایه کار را مشخص کنید.",
     frequency: "دوره تکرار",
     daily: "روزانه",
@@ -328,7 +346,8 @@ const translations = {
     loadingAuto: "در حال بارگذاری قوانین خودکار…",
     errorAuto: "خطا در بارگذاری قوانین خودکار",
     noAutoTitle: "هنوز قانون خودکاری ثبت نشده است",
-    noAutoText: "قانونی بسازید تا هنگام ایجاد یا تکمیل یک کار، کار بعدی به‌صورت خودکار ساخته شود.",
+    noAutoText:
+      "قانونی بسازید تا هنگام ایجاد یا تکمیل یک کار، کار بعدی به‌صورت خودکار ساخته شود.",
     editAutoRule: "ویرایش قانون خودکار",
     newAutoRule: "قانون خودکار جدید",
     editAutoSub: "شرط اجرا، مشخصات کار تولیدی یا تأخیر را ویرایش کنید.",
@@ -354,7 +373,8 @@ const translations = {
     markAllRead: "خواندن همه",
     noNotifications: "اعلانی وجود ندارد.",
     taskReminder: "یادآور کار",
-    accountSettingsSub: "نام کاربری، ایمیل یا شناسه تلگرام خود را به‌روزرسانی کنید.",
+    accountSettingsSub:
+      "نام کاربری، ایمیل یا شناسه تلگرام خود را به‌روزرسانی کنید.",
     loadingProfile: "در حال بارگذاری پروفایل…",
     emailRemindersHint: "برای دریافت یادآور کارها",
     newPassword: "رمز عبور جدید",
@@ -370,7 +390,8 @@ const translations = {
     uploadAttachment: "بارگذاری پیوست",
     uploading: "در حال بارگذاری…",
     taskCategories: "دسته‌بندی‌های کار",
-    taskCategoriesSub: "کارهای خود را با برچسب‌ها و رنگ‌های دلخواه دسته‌بندی کنید.",
+    taskCategoriesSub:
+      "کارهای خود را با برچسب‌ها و رنگ‌های دلخواه دسته‌بندی کنید.",
     newCategory: "دسته‌بندی جدید",
     editCategory: "ویرایش دسته‌بندی",
     name: "نام",
@@ -378,10 +399,56 @@ const translations = {
     addCategory: "افزودن دسته‌بندی",
     updateCategory: "به‌روزرسانی دسته‌بندی",
     tryAgain: "تلاش مجدد",
+    // Analytics
+    analyticsEyebrow: "تحلیل بهره‌وری",
+    analyticsSub:
+      "نمای کلی تکمیل کارها، توزیع دسته‌بندی‌ها و زمان تمرکز در بازه‌های مختلف.",
+    analyticsWeekly: "گزارش هفتگی",
+    analyticsMonthly: "گزارش ماهانه",
+    analyticsYearly: "گزارش سالانه",
+    analyticsTotal: "گزارش کل",
+    analyticsCurrentWeek: "هفته جاری",
+    analyticsCurrentMonth: "ماه جاری",
+    analyticsCategoryDistribution: "توزیع دسته‌بندی‌ها",
+    analyticsCategoryDistributionSub:
+      "درصد سهم کارها بر اساس دسته‌بندی انتخاب‌شده.",
+    analyticsCompletion: "وضعیت تکمیل کارها",
+    analyticsCompletionSub:
+      "نسبت کارهای تکمیل‌شده و تکمیل‌نشده در بازه انتخابی.",
+    analyticsFocusSummary: "خلاصه زمان تمرکز",
+    analyticsFocusSummarySub: "مجموع زمان تمرکز ثبت‌شده در این بازه.",
+    analyticsTotalFocus: "کل زمان تمرکز",
+    analyticsPeakDay: "بیشترین تمرکز",
+    analyticsPeakDayEmpty: "داده‌ای ثبت نشده",
+    analyticsNoData: "داده‌ای برای نمایش وجود ندارد.",
+    analyticsTasksCount: "تعداد کار",
+    analyticsFocusTime: "زمان تمرکز",
+    analyticsCompleted: "تکمیل‌شده",
+    analyticsIncomplete: "ناتمام",
+    analyticsDay: "روز",
+    analyticsCategory: "دسته‌بندی",
+    analyticsAllCategories: "همه دسته‌بندی‌ها",
+    analyticsNoCategory: "بدون دسته‌بندی",
+    analyticsDailyBreakdown: "روند روزانه تمرکز",
+    analyticsDailyBreakdownSub: "مجموع زمان تمرکز در هر روز.",
+    analyticsCategoryByDay: "تمرکز دسته‌بندی‌ها در هر روز",
+    analyticsCategoryByDaySub:
+      "مقایسه زمان تمرکز دسته‌بندی‌های انتخاب‌شده در روزهای بازه.",
+    analyticsYearlyByCategory: "تمرکز هر دسته‌بندی در سال",
+    analyticsYearlyByCategorySub:
+      "مجموع زمان تمرکز ثبت‌شده برای هر دسته‌بندی در سال انتخابی.",
+    analyticsTotalByCategory: "تمرکز تجمعی هر دسته‌بندی",
+    analyticsTotalByCategorySub:
+      "مجموع زمان تمرکز ثبت‌شده برای هر دسته‌بندی در کل دوره‌ها.",
+    analyticsHoursShort: "ساعت",
+    analyticsMinutesShort: "دقیقه",
+    analyticsSelectCategories: "دسته‌بندی‌ها را برای مقایسه انتخاب کنید.",
+    analyticsPeriod: "بازه",
     gatheringPlans: "در حال دریافت برنامه‌ها…",
     loadPlansError: "خطا در دریافت برنامه‌ها",
     nothingPlannedTitle: "هنوز برنامه‌ای اینجا ثبت نشده است",
-    nothingPlannedText: "یک برنامه اضافه کنید تا هدف خود را به قدم بعدی تبدیل کنید.",
+    nothingPlannedText:
+      "یک برنامه اضافه کنید تا هدف خود را به قدم بعدی تبدیل کنید.",
     editPlanAction: "ویرایش برنامه",
     deletePlanAction: "حذف برنامه",
     editTaskAction: "ویرایش کار",
@@ -410,6 +477,7 @@ const translations = {
     tasksTitle: "Tasks",
     periodicRulesTitle: "Periodic rules",
     automaticRulesTitle: "Automatic rules",
+    analyticsTitle: "Focus & Task Analytics",
     searchTasks: "Search your tasks…",
     searchRules: "Search your rules…",
     searchPlans: "Search your plans…",
@@ -428,7 +496,8 @@ const translations = {
     authEyebrow: "A LITTLE MORE INTENTIONAL",
     authHeroTitle1: "Make room for",
     authHeroTitle2: "what matters.",
-    authHeroDesc: "A calmer place to gather your goals, make a plan, and notice your progress.",
+    authHeroDesc:
+      "A calmer place to gather your goals, make a plan, and notice your progress.",
     authHeroFooter: "One thoughtful step at a time",
     authPersonalSpace: "YOUR PERSONAL PLANNING SPACE",
     welcomeBack: "WELCOME BACK",
@@ -491,7 +560,8 @@ const translations = {
     scheduledTasksDay: "Scheduled tasks for this day",
     addTask: "Add task",
     noTasksDayTitle: "No tasks scheduled on this day",
-    noTasksDayText: "Tasks with a start or end time on this date will appear here.",
+    noTasksDayText:
+      "Tasks with a start or end time on this date will appear here.",
     // Tasks
     dayToDayAction: "DAY-TO-DAY ACTION",
     tasksSub: (total, done) =>
@@ -513,8 +583,7 @@ const translations = {
     selectAll: "Select all",
     deselectAll: "Deselect all",
     selectedCount: (n) => `${n} ${n === 1 ? "task" : "tasks"} selected`,
-    selectedPlansCount: (n) =>
-      `${n} ${n === 1 ? "plan" : "plans"} selected`,
+    selectedPlansCount: (n) => `${n} ${n === 1 ? "plan" : "plans"} selected`,
     deleteSelected: "Delete selected",
     deleting: "Deleting...",
     clearSelection: "Clear selection",
@@ -570,11 +639,13 @@ const translations = {
     focusMinutesEach: "Minutes per slice",
     breakMinutes: "Break time (minutes)",
     focusRing: "Phase end chime",
-    focusRingHint: "Chime for up to 10 seconds when a phase ends, then start the next phase.",
+    focusRingHint:
+      "Chime for up to 10 seconds when a phase ends, then start the next phase.",
     focusRingOn: "Chime on",
     focusRingOff: "Chime off",
     focusRingingTitle: "Phase complete",
-    focusRingingText: "The chime is playing. Tap Next to start the next phase now.",
+    focusRingingText:
+      "The chime is playing. Tap Next to start the next phase now.",
     focusRingNext: "Next",
     startFocus: "Start focus",
     pauseFocus: "Pause",
@@ -645,7 +716,7 @@ const translations = {
     noTaskTitlesFound: "No task titles found",
     searchCategories: "Search categories…",
     noCategoriesFound: "No categories found",
-    useEnteredValue: 'Use “{value}”',
+    useEnteredValue: "Use “{value}”",
     matchingCategory: "Matching category",
     scheduleDelay: "Schedule delay (minutes)",
     createsTask: "Creates task:",
@@ -654,7 +725,8 @@ const translations = {
     markAllRead: "Mark all read",
     noNotifications: "No notifications yet.",
     taskReminder: "Task reminder",
-    accountSettingsSub: "Update your username, email, or Telegram notification ID.",
+    accountSettingsSub:
+      "Update your username, email, or Telegram notification ID.",
     loadingProfile: "Loading profile…",
     emailRemindersHint: "For task reminders",
     newPassword: "New password",
@@ -678,6 +750,53 @@ const translations = {
     addCategory: "Add category",
     updateCategory: "Update category",
     tryAgain: "Try again",
+    // Analytics
+    analytics: "Riports",
+    analyticsCaption: "Analysis of Focus and Task Completion",
+    analyticsEyebrow: "PRODUCTIVITY INSIGHTS",
+    analyticsSub:
+      "A clear overview of task completion, category distribution, and focus time across periods.",
+    analyticsWeekly: "Weekly report",
+    analyticsMonthly: "Monthly report",
+    analyticsYearly: "Yearly report",
+    analyticsTotal: "Total report",
+    analyticsCurrentWeek: "Current week",
+    analyticsCurrentMonth: "Current month",
+    analyticsCategoryDistribution: "Category distribution",
+    analyticsCategoryDistributionSub:
+      "Percentage of tasks in each selected category.",
+    analyticsCompletion: "Task completion",
+    analyticsCompletionSub:
+      "Completed versus incomplete tasks in the selected period.",
+    analyticsFocusSummary: "Focus time summary",
+    analyticsFocusSummarySub: "Total recorded focus time for this period.",
+    analyticsTotalFocus: "Total focus time",
+    analyticsPeakDay: "Peak focus day",
+    analyticsPeakDayEmpty: "No focus data yet",
+    analyticsNoData: "No data to display.",
+    analyticsTasksCount: "Tasks",
+    analyticsFocusTime: "Focus time",
+    analyticsCompleted: "Completed",
+    analyticsIncomplete: "Incomplete",
+    analyticsDay: "Day",
+    analyticsCategory: "Category",
+    analyticsAllCategories: "All categories",
+    analyticsNoCategory: "Uncategorized",
+    analyticsDailyBreakdown: "Daily focus breakdown",
+    analyticsDailyBreakdownSub: "Total focus time for each day.",
+    analyticsCategoryByDay: "Category focus by day",
+    analyticsCategoryByDaySub:
+      "Compare focus time across selected categories for each day.",
+    analyticsYearlyByCategory: "Category focus in year",
+    analyticsYearlyByCategorySub:
+      "Total recorded focus time per category in the selected year.",
+    analyticsTotalByCategory: "Cumulative category focus",
+    analyticsTotalByCategorySub:
+      "Total recorded focus time per category across all periods.",
+    analyticsHoursShort: "Hours",
+    analyticsMinutesShort: "Minutes",
+    analyticsSelectCategories: "Select categories to compare.",
+    analyticsPeriod: "Period",
     gatheringPlans: "Gathering your plans…",
     loadPlansError: "We couldn't load these plans",
     nothingPlannedTitle: "Nothing planned here yet",

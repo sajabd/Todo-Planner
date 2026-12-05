@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  BarChart3,
   CalendarDays,
   CheckSquare,
   ClipboardList,
@@ -70,6 +71,12 @@ export default function Sidebar({
       label: t.automaticRules,
       icon: Zap,
       caption: t.automaticRulesCaption,
+    },
+    {
+      id: "analytics",
+      label: t.analytics,
+      icon: BarChart3,
+      caption: t.analyticsCaption,
     },
   ];
 

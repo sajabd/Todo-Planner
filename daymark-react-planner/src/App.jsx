@@ -37,6 +37,7 @@ import TaskFormModal from "./components/tasks/TaskFormModal";
 import TasksView from "./components/tasks/TasksView";
 import AutomaticRulesView from "./components/automation/AutomaticRulesView";
 import PeriodicRulesView from "./components/periodic/PeriodicRulesView";
+import AnalyticsView from "./components/analytics/AnalyticsView";
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(Boolean(getAccessToken()));
@@ -334,6 +335,10 @@ export default function App() {
           onNotice={setNotice}
           lang={lang}
         />
+      )}
+
+      {activeTab === "analytics" && (
+        <AnalyticsView tasks={tasks} categories={categories} lang={lang} />
       )}
 
       {modal?.type === "plan" && (

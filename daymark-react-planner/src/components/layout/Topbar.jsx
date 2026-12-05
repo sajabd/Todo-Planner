@@ -29,6 +29,7 @@ export default function Topbar({
     tasks: t.tasksTitle,
     "periodic-rules": t.periodicRulesTitle,
     rules: t.automaticRulesTitle,
+    analytics: t.analyticsTitle,
   };
 
   const todayFormatted = fmtDate(
