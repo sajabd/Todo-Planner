@@ -40,8 +40,8 @@ function scheduleTone(context, startsAt, frequency, duration, volume) {
 
 function playRingPulse(context) {
   const startsAt = context.currentTime + 0.01;
-  scheduleTone(context, startsAt, 880, 0.16, 0.18);
-  scheduleTone(context, startsAt + 0.22, 660, 0.18, 0.16);
+  scheduleTone(context, startsAt, 880, 0.16, 0.5);
+  scheduleTone(context, startsAt + 0.22, 660, 0.18, 0.45);
 }
 
 // Browsers require a user gesture before audio can play. Call this from a
