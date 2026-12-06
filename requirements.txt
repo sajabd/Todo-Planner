@@ -8,3 +8,4 @@ django-celery-beat
 packaging
 requests
 jdatetime
+psycopg[binary]>=3.1
