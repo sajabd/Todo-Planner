@@ -14,13 +14,13 @@ export const FOCUS_DEFAULTS = {
 };
 
 const FOCUS_SETTINGS_KEY = "daymark_focus_settings";
-const RING_MAX_MS = 10_000;
+const RING_MAX_MS = 15_000;
 
 function readSavedRingEnabled() {
   if (typeof window === "undefined") return false;
   try {
     const saved = JSON.parse(
-      window.localStorage.getItem(FOCUS_SETTINGS_KEY) || "{}"
+      window.localStorage.getItem(FOCUS_SETTINGS_KEY) || "{}",
     );
     return Boolean(saved.ring);
   } catch {
@@ -82,8 +82,7 @@ function creditFocus(state, until) {
   if (state.phase !== FOCUS_PHASES.FOCUS || state.focusStartedAt === null) {
     return state;
   }
-  const end =
-    state.endsAt === null ? until : Math.min(until, state.endsAt);
+  const end = state.endsAt === null ? until : Math.min(until, state.endsAt);
   return {
     ...state,
     focusedMs: (state.focusedMs || 0) + Math.max(0, end - state.focusStartedAt),
@@ -195,14 +194,13 @@ function beginRing(state, now) {
     running: true,
     ringing: true,
     ringEndsAt: boundary + RING_MAX_MS,
-    focusStartedAt:
-      state.phase === FOCUS_PHASES.FOCUS ? boundary : null,
+    focusStartedAt: state.phase === FOCUS_PHASES.FOCUS ? boundary : null,
   };
 }
 
 export function useFocusTimer() {
   const [state, setState] = useState(() =>
-    idleState({ ringEnabled: readSavedRingEnabled() })
+    idleState({ ringEnabled: readSavedRingEnabled() }),
   );
   const stateRef = useRef(state);
 
@@ -215,7 +213,7 @@ export function useFocusTimer() {
 
   const getFocusedMs = useCallback(
     () => getLiveFocusedMs(stateRef.current),
-    []
+    [],
   );
 
   const start = useCallback(
@@ -237,7 +235,7 @@ export function useFocusTimer() {
         focusStartedAt: now,
       });
     },
-    [update]
+    [update],
   );
 
   const pause = useCallback(() => {
@@ -268,8 +266,7 @@ export function useFocusTimer() {
       ...current,
       endsAt: now + current.remainingMs,
       running: true,
-      focusStartedAt:
-        current.phase === FOCUS_PHASES.FOCUS ? now : null,
+      focusStartedAt: current.phase === FOCUS_PHASES.FOCUS ? now : null,
     });
   }, [update]);
 
@@ -288,11 +285,11 @@ export function useFocusTimer() {
       if (typeof window !== "undefined") {
         try {
           const saved = JSON.parse(
-            window.localStorage.getItem(FOCUS_SETTINGS_KEY) || "{}"
+            window.localStorage.getItem(FOCUS_SETTINGS_KEY) || "{}",
           );
           window.localStorage.setItem(
             FOCUS_SETTINGS_KEY,
-            JSON.stringify({ ...saved, ring: value })
+            JSON.stringify({ ...saved, ring: value }),
           );
         } catch {
           // Storage can be disabled; the toggle still works for this session.
@@ -305,7 +302,7 @@ export function useFocusTimer() {
         update({ ...current, ringEnabled: value });
       }
     },
-    [update]
+    [update],
   );
 
   const restore = useCallback(
@@ -321,16 +318,16 @@ export function useFocusTimer() {
       });
       const slice = Math.min(
         normalized.slices,
-        Math.max(1, Math.round(Number(session.slice) || 1))
+        Math.max(1, Math.round(Number(session.slice) || 1)),
       );
       const remainingMs = Math.max(
         0,
         Math.round(
           Number(
             session.remainingMs ??
-              (Number(session.remainingSeconds) || 0) * 1000
-          )
-        )
+              (Number(session.remainingSeconds) || 0) * 1000,
+          ),
+        ),
       );
       const now = Date.now();
       const phase =
@@ -352,11 +349,10 @@ export function useFocusTimer() {
         ringing: false,
         ringEndsAt: null,
         focusedMs: 0,
-        focusStartedAt:
-          running && phase === FOCUS_PHASES.FOCUS ? now : null,
+        focusStartedAt: running && phase === FOCUS_PHASES.FOCUS ? now : null,
       });
     },
-    [update]
+    [update],
   );
 
   const reset = useCallback(() => {
@@ -367,7 +363,7 @@ export function useFocusTimer() {
         focusMinutes: current.focusMinutes,
         breakMinutes: current.breakMinutes,
         ringEnabled: current.ringEnabled,
-      })
+      }),
     );
   }, [update]);
 
