@@ -9,3 +9,4 @@ packaging
 requests
 jdatetime
 psycopg[binary]>=3.1
+gunicorn

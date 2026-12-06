@@ -1,0 +1,104 @@
+services:
+  db:
+    image: ${DOCKER_REG:-docker.arvancloud.ir/}postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-todo_planner}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-todo_planner}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: ${DOCKER_REG:-docker.arvancloud.ir/}redis:7-alpine
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      args:
+        DOCKER_REG: ${DOCKER_REG:-docker.arvancloud.ir/}
+      dockerfile: Dockerfile
+    command: sh -c "python manage.py migrate && gunicorn Todo_Planner.wsgi:application --bind 0.0.0.0:8000"
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    # volumes:
+    #   - ./Todo_Planner:/app/Todo_Planner
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery:
+    build:
+      context: .
+      args:
+        DOCKER_REG: ${DOCKER_REG:-docker.arvancloud.ir/}
+      dockerfile: Dockerfile
+    command: celery -A Todo_Planner worker -l info
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    # volumes:
+    #   - ./Todo_Planner:/app/Todo_Planner
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery-beat:
+    build:
+      context: .
+      args:
+        DOCKER_REG: ${DOCKER_REG:-docker.arvancloud.ir/}
+      dockerfile: Dockerfile
+    command: celery -A Todo_Planner beat -l info
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    # volumes:
+    #   - ./Todo_Planner:/app/Todo_Planner
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
